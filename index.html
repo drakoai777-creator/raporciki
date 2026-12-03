@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Raporciki Weroniki</title>
+<style>
+:root{color-scheme:light;--bg:#f7f5f2;--paper:#fff;--ink:#221e1b;--muted:#655b55;--line:#ded8d2;--brand:#72384f;--soft:#f4e9ee;--danger:#a3333c;--pink:#fff1f1;--green:#246446;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}header{background:var(--paper);border-bottom:1px solid var(--line)}.shell{width:min(100% - 32px,780px);margin:auto}header .shell{padding:16px 0 0}.brand{font-size:.875rem;color:var(--muted);font-weight:650}nav{display:flex;gap:18px;margin-top:8px}nav button{background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 0}nav button[aria-current=page]{border-color:var(--brand);color:var(--brand)}main{padding:22px 0 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.75rem,4vw,2.1rem);line-height:1.15;letter-spacing:-.035em}h2{font-size:1.2rem}h3{font-size:1.03rem}p+p{margin-top:8px}.muted,small{color:var(--muted)}small{display:block}button,input,textarea,select{font:inherit}button,.button{border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;color:var(--ink);background:var(--paper);font-weight:640;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}.primary{background:var(--brand);border-color:var(--brand);color:#fff}.subtle{background:var(--soft);border-color:var(--soft);color:var(--brand)}button:disabled{opacity:.55;cursor:default}a{color:var(--brand);overflow-wrap:anywhere}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:3px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:clamp(14px,3vw,23px);margin-top:14px}.heading,.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading{justify-content:space-between}.row{align-items:flex-start}.actions{margin-top:14px}.group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px 12px}.field{display:block;min-width:0;margin-top:12px}.field span{display:block;font-weight:650;margin-bottom:4px}.field input,.field textarea,.field select{width:100%;border:1px solid #a79e96;border-radius:7px;min-height:44px;padding:9px 10px;background:white;color:var(--ink)}.field textarea{resize:vertical;min-height:6rem}.field .wide-text{min-height:9.5rem}.field .short-text{min-height:6.25rem}.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--brand);outline-offset:1px}.field .invalid{border:2px solid var(--danger);background:var(--pink)}.missing{color:var(--danger)}.good{color:var(--green)}.message:not(:empty){margin-top:10px}.line{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.line p{overflow-wrap:anywhere;white-space:pre-wrap}details>summary{cursor:pointer;font-weight:650;min-height:44px;padding:9px 0}details[open]>summary{margin-bottom:3px}.compact{margin-top:7px}.money{font-size:2rem;font-weight:750;line-height:1.1;margin:.25rem 0 .45rem}.tabular{font-variant-numeric:tabular-nums}.tag{border-radius:20px;padding:2px 8px;background:var(--soft);color:var(--brand);font-size:.82rem}dialog{border:1px solid var(--line);border-radius:14px;width:min(510px,calc(100% - 22px));max-height:90dvh;color:var(--ink);background:white;padding:18px}dialog::backdrop{background:#1c12147a}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);vertical-align:top}th:last-child,td:last-child{text-align:right}[hidden]{display:none!important}.skip{position:absolute;transform:translateY(-200%)}.skip:focus{transform:none}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px;margin-top:8px}.checks{list-style:none;padding:0;margin:8px 0 0}.checks li{padding:3px 0}.copyrow{display:flex;gap:8px;margin-top:8px}.copyrow input{flex:1;min-width:0;border:1px solid #a79e96;border-radius:7px;padding:8px}
+@media(max-width:480px){.shell{width:calc(100% - 24px)}.actions .primary{flex-grow:1}.heading>.field{width:100%}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Przejdź do treści</a>
+<header><div class="shell"><div class="brand">Raporciki Weroniki · Twinspired Glow &amp; Grace</div><nav id="nav" aria-label="Widoki"><button data-view="day" aria-current="page">Mój dzień</button><button data-view="review">Rozliczenie</button></nav></div></header>
+<main id="app" class="shell"><p>Otwieram raporciki…</p></main>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>
+'use strict';
+const app = document.querySelector('#app');
+const dialog = document.querySelector('#dialog');
+const mediaFolder = 'https://drive.google.com/drive/folders/18yOPCqZ3K5RwS4jG9Lmbm-HtCqBoAyaB';
+const reportFolder = 'https://drive.google.com/drive/folders/1bWJ8P8GP335BzSGmDaP5Dxcw4RLkMf19';
+const localKey = 'twinspired.raporciki.v1';
+const launch = '2026-11-12';
+const monday = '2026-11-16';
+const suffix = new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'});
+const warsaw = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'});
+const iso = () => warsaw.format(new Date());
+const plus = (date, days) => new Date(Date.parse(date + 'T12:00Z') + days*86400000).toISOString().slice(0,10);
+const between = (d,a,b) => d >= a && d <= b;
+const short = (d) => d ? d.slice(8,10)+'.'+d.slice(5,7) : '';
+const escape = (value) => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const unique = (values) => [...new Set(values)];
+const has = (value) => String(value ?? '').trim() !== '';
+const norm = (value) => String(value ?? '').trim().toLocaleLowerCase('pl-PL').replace(/\s+/g,' ');
+const url = (value) => {
+  try { const parsed = new URL(value); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed : null; } catch { return null; }
+};
+function driveId(value) {
+  const link = url(value);
+  if (!link || link.hostname !== 'drive.google.com') return '';
+  const id = link.pathname.match(/\/file\/d\/([\w-]{15,})(?:\/|$)/)?.[1] || link.searchParams.get('id') || '';
+  if (!/^[\w-]{15,}$/.test(id)) return '';
+  return id;
+}
+function postId(value) {
+  const link = url(value);
+  return link && ['instagram.com','www.instagram.com','m.instagram.com'].includes(link.hostname) ? (link.pathname.match(/^\/(?:p|reels?|tv)\/([\w-]+)(?:\/|$)/)?.[1] || '') : '';
+}
+const dateLabel = (a,b) => short(a)+'–'+short(b)+'.'+b.slice(0,4);
+const today = iso();
+function period(n) {
+  const start = plus(monday,n*28);
+  return {n,start,from:n === 0 ? launch : start,to:plus(start,27)};
+}
+function week(key) {
+  const [p,i] = key.split(':').map(Number);
+  const start = i === -1 ? launch : plus(period(p).start,i*7);
+  const end = i === -1 ? '2026-11-15' : plus(start,6);
+  return {key,p,i,start,end,due:plus(end,1),late:plus(end,3)};
+}
+function weekFor(date) {
+  if (date < monday) return '0:-1';
+  const elapsed = Math.floor((Date.parse(date)-Date.parse(monday))/86400000);
+  return Math.floor(elapsed/28)+':'+Math.floor(elapsed%28/7);
+}
+function reportDeadline(date) {
+  const noon = new Date(date+'T12:00:00Z');
+  const hour = Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',hour:'2-digit',hourCycle:'h23'}).format(noon));
+  return noon.getTime() - (hour-12)*3600000;
+}
+const duration = (value) => {
+  const raw = norm(value).replace(',','.');
+  if (/^\d+$/.test(raw)) return Number(raw);
+  const m = raw.match(/^(\d+)(?:\s*min)?$/);
+  if (m) return Number(m[1]);
+  const h = raw.match(/^(\d+(?:\.\d+)?)\s*h(?:\s*(\d{1,2})\s*(?:min)?)?$/);
+  return h ? Math.round(Number(h[1])*60+Number(h[2]||0)) : NaN;
+};
+const numeric = (value) => /^(?:\d+(?:[.,]\d{1,2})?)$/.test(String(value ?? '').trim()) ? Number(String(value).replace(',','.')) : NaN;
+const blank = () => ({days:{},entries:{},weeks:{},goals:{},review:{}});
+const sectionLabels = {time:'Czas pracy',action:'Działanie dla klientek',post:'Post na Instagramie',story:'Relacja',photo:'Zdjęcie',client:'Pierwsza płatna wizyta'};
+const timeKinds = {acquisition:'Pozyskiwanie klientek',content:'Grafika lub post',learning:'Nauka',other:'Inne prace nad rozwojem'};
+const actionKinds = {proposal:'Nowa propozycja współpracy',referral:'Prośba o polecenie',opinion:'Prośba o opinię',followup:'Ponowny kontakt',offer:'Oferta w lokalnej grupie',return:'Kontakt z dawną klientką'};
+const types = Object.keys(sectionLabels);
+const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const safeKey = (x) => !['__proto__','constructor','prototype'].includes(x);
+function parseState(raw) {
+  if (!isMap(raw) || !['days','entries','weeks','goals','review'].every(k => isMap(raw[k]) && Object.entries(raw[k]).every(([id,val])=>safeKey(id)&&isMap(val)))) throw Error('Ten plik nie zawiera prawidłowych wpisów.');
+  if (Object.entries(raw.days).some(([d,val])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||![val.note,val.effect].every(v=>v === undefined || typeof v === 'string')) ||
+    Object.values(raw.entries).some(e=>!types.includes(e.type)||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!isMap(e.data)||Object.values(e.data).some(v=>typeof v!=='string')) ||
+    Object.keys(raw.weeks).some(k=>!/^\d+:(?:-1|[0-3])$/.test(k)) || Object.keys(raw.goals).some(k=>!/^\d+:(?:ad1|ad2|promo)$/.test(k))) throw Error('Plik zawiera wpisy, których nie da się odczytać.');
+  return raw;
+}
+let state = blank(), view = 'day', day = today, activeWeek = weekFor(today), activePeriod = Number(activeWeek.split(':')[0]), role = 'local', rev = 0, session = false;
+// Zapis: 'gas' = strona w ramce Apps Script, 'api' = strona poza Google z kluczem ?k= (serwer Apps Script), 'oai' = hosting ChatGPT (/api/report), 'local' = tylko ta przeglądarka.
+let backend = 'local', meta = {k:'',upload:false,writerLink:'',sheetUrl:''};
+const API_URL = 'https://script.google.com/macros/s/AKfycbwqm2zHw4Ldd_emMVRfl7HFg1flXqe8lAJbtn0Hz2QcNyk5aUH3wccZDtfhE2Upv0E/exec';
+// Wywołanie serwera Apps Script: w ramce Google przez google.script.run, poza nią zwykłym zapytaniem bez ciasteczek.
+async function gas(req) {
+  if (backend === 'gas') return new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(()=>bad(Error('Brak połączenia. Sprawdź internet i spróbuj ponownie.'))).api(req));
+  let response;
+  try { response = await fetch(API_URL,{method:'POST',body:JSON.stringify(req),credentials:'omit',redirect:'follow'}); }
+  catch { throw Error('Brak połączenia. Sprawdź internet i spróbuj ponownie.'); }
+  if (!response.ok) throw Error('Serwer nie odpowiada. Spróbuj za chwilę.');
+  return response.json();
+}
+async function remoteGet() {
+  if (backend === 'gas' || backend === 'api') {
+    const r = await gas({op:'get',k:meta.k});
+    if (!r.ok) throw Error(r.error || 'To konto nie ma dostępu do raportów.');
+    return r;
+  }
+  const response = await fetch('/api/report',{cache:'no-store'});
+  if (!response.ok) throw Error('Nie udało się otworzyć wspólnych raporcików. Sprawdź dostęp i odśwież stronę.');
+  return response.json();
+}
+async function remotePut(body) {
+  if (backend === 'gas' || backend === 'api') {
+    const r = await gas({op:'put',k:meta.k,rev:body.rev,data:body.data});
+    return {status:r.ok?200:r.status,json:r};
+  }
+  const response = await fetch('/api/report',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return {status:response.status,json:response.ok?await response.json():null};
+}
+// Gdy ktoś zapisał w międzyczasie: bierzemy świeży stan i nakładamy na niego tylko moje zmiany.
+function merge(base,mine,fresh) {
+  const out = structuredClone(fresh);
+  for (const k of ['days','entries','weeks','goals','review']) {
+    for (const id of new Set([...Object.keys(base[k]),...Object.keys(mine[k])])) {
+      if (digest(base[k][id]) === digest(mine[k][id])) continue;
+      if (mine[k][id] === undefined) delete out[k][id]; else out[k][id] = mine[k][id];
+    }
+  }
+  return out;
+}
+async function save(next) {
+  if (!session) { localStorage.setItem(localKey,JSON.stringify(next)); state = next; return; }
+  let base = state, attempt = next;
+  for (let i = 0; i < 3; i++) {
+    const r = await remotePut({rev,data:attempt});
+    if (r.status === 409) {
+      const fresh = await remoteGet();
+      const f = parseState(fresh.data);
+      rev = fresh.rev; attempt = merge(base,attempt,f); base = f;
+      continue;
+    }
+    if (r.status !== 200) throw Error(r.status === 403 ? 'Tego nie można już zmienić, bo raport za ten tydzień jest oddany. Odśwież stronę.' : 'Zapis się nie udał. Skopiuj wpis i spróbuj ponownie.');
+    rev = r.json.rev; state = parseState(r.json.data); app.dataset.dirty = '';
+    return;
+  }
+  throw Error('Ktoś zapisuje w tym samym czasie. Odczekaj chwilę i spróbuj ponownie.');
+}
+function uploadFile(file,date) {
+  return new Promise((ok,bad)=>{
+    const reader = new FileReader();
+    reader.onerror = () => bad(Error('Nie udało się odczytać pliku.'));
+    reader.onload = async () => {
+      try {
+        const r = await gas({op:'upload',k:meta.k,file:{name:file.name,mime:file.type,b64:String(reader.result).split(',')[1],prefix:date+' '}});
+        if (!r.ok) throw Error(r.status === 413 ? 'Plik jest za duży.' : r.status === 415 ? 'To nie jest zdjęcie ani film.' : 'Wysyłanie pliku się nie udało.');
+        ok(r.url);
+      } catch (e) { bad(e); }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function msg(scope,value,error=false) {
+  const target = scope.querySelector('.message');
+  if (target) { target.textContent = value; target.className = 'message '+(error?'missing':'good'); }
+}
+function formData(form) {
+  return Object.fromEntries([...new FormData(form)].filter(([,value])=>typeof value === 'string').map(([key,value])=>[key,value.trim()]));
+}
+function validate(form, errors) {
+  for (const control of form.elements) {
+    if (!control.name) continue;
+    const message = errors[control.name] || '';
+    control.classList.toggle('invalid',!!message);
+    if (message) control.setAttribute('aria-invalid','true'); else control.removeAttribute('aria-invalid');
+    const hint = control.closest('.field')?.querySelector('.error');
+    if (hint) hint.textContent = message;
+  }
+  const first = form.querySelector('.invalid');
+  if (first) first.focus();
+  return !first;
+}
+function field(name,label,value='',{type='text',area='',hint='',options,min,max}={}) {
+  const attrs = ' name="'+name+'"'+(min?' min="'+min+'"':'')+(max?' max="'+max+'"':'');
+  let control;
+  if (options) control = '<select'+attrs+'><option value="">Wybierz…</option>'+Object.entries(options).map(([v,l])=>'<option value="'+escape(v)+'"'+(v===value?' selected':'')+'>'+escape(l)+'</option>').join('')+'</select>';
+  else if (area) control = '<textarea'+attrs+' class="'+area+'" maxlength="'+(area==='wide-text'?4000:2000)+'">'+escape(value)+'</textarea>';
+  else control = '<input'+attrs+' type="'+(type === 'decimal' || type === 'count' ? 'text' : type)+'"'+(type === 'decimal' || type === 'count' ? ' inputmode="'+(type === 'count'?'numeric':'decimal')+'"' : '')+' value="'+escape(value)+'">';
+  return '<label class="field"><span>'+label+'</span>'+control+(hint?'<small>'+hint+'</small>':'')+'<small class="error missing"></small></label>';
+}
+const note = (text='') => '<p class="message" aria-live="polite">'+escape(text)+'</p>';
+const submit = (text) => '<button class="primary" type="submit">'+text+'</button>';
+const button = (text,attrs) => '<button type="button" '+attrs+'>'+text+'</button>';
+const anchor = (value,label) => url(value) ? '<a href="'+escape(value)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>' : '';
+const entries = (from,to,type) => Object.entries(state.entries).filter(([,e])=>between(e.date,from,to)&&(!type||e.type===type)).sort(([,a],[,b])=>a.date.localeCompare(b.date));
+const entryLabel = (e) => {
+  const d=e.data;
+  return ({time:(timeKinds[d.kind]||'Czas pracy')+(d.minutes?' · '+d.minutes:''),action:(actionKinds[d.kind]||'Działanie')+(d.target?' · '+d.target:''),post:d.service||'Post',story:d.title||'Relacja',photo:d.title||'Zdjęcie',client:d.code||'Pierwsza płatna wizyta'})[e.type];
+};
+function entryErrors(type,d) {
+  const check = (required) => Object.fromEntries(required.filter(key=>!has(d[key])).map(key=>[key,'Uzupełnij to pole.']));
+  if (type==='time') {
+    const error = check(['kind','minutes','result',...(d.kind==='content'?['item']:[]),...(d.kind==='learning'?['used']:[])]);
+    if (has(d.minutes) && (!Number.isFinite(duration(d.minutes))||duration(d.minutes)<=0||duration(d.minutes)>1440)) error.minutes='Wpisz czas do 24 h, np. 1,5h albo 90 min.';
+    if (d.used && !/^\d{4}-\d{2}-\d{2}$/.test(d.used)) error.used='Wpisz poprawną datę.';
+    return error;
+  }
+  if (type==='action') return check(['kind','target','result']);
+  if (type==='post') {
+    const error = check(['link','service','cta','format']);
+    if (d.link && !postId(d.link)) error.link='Wklej link do konkretnego posta albo filmu na Instagramie.';
+    return error;
+  }
+  if (type==='story'||type==='photo') return driveId(d.link) ? {} : {link:'Wklej link do konkretnego pliku na Dysku Google.'};
+  const error = check(['code','service','source','eligible']);
+  if (d.code && !/^[\p{L}\p{N}_-]{1,20}$/u.test(d.code)) error.code='Użyj stałego kodu, np. K01.';
+  return error;
+}
+function entryFields(type,d) {
+  const f=(n,l,o)=>field(n,l,d[n],o);
+  const grid=(...fields)=>'<div class="group">'+fields.join('')+'</div>';
+  if (type==='time') return grid(f('kind','Rodzaj pracy',{options:timeKinds}),f('minutes','Ile czasu?',{hint:'Np. 30 min, 1,5h albo 2h.'}))+f('result','Co zrobiłam i jaki był efekt lub link?',{area:'short-text'})+
+    '<div data-kind="content">'+f('item','Która grafika lub post?',{hint:'Przy tym samym materiale użyj tej samej nazwy lub linku.'})+'</div><div data-kind="learning">'+f('used','Kiedy wykorzystałam w praktyce?',{type:'date'})+'</div>';
+  if (type==='action') return grid(f('kind','Co zrobiłam?',{options:actionKinds}),f('target','Do kogo?',{hint:'Lokalna firma, grupa albo kod klientki.'}))+f('result','Co z tego wyszło?',{area:'short-text'});
+  if (type==='post') return f('link','Link do posta lub filmu')+grid(f('service','Jaki zabieg?'),f('cta','Jak można się zapisać?'),f('format','Format',{options:{ordinary:'Zwykły post',visual:'Film lub przed i po'}}));
+  if ((type==='story'||type==='photo') && meta.upload && !d.link) return '<label class="field"><span>'+(type==='story'?'Wybierz relację z telefonu':'Wybierz zdjęcia z telefonu')+'</span><input type="file" name="files" accept="image/*,video/*" multiple></label><small>Możesz zaznaczyć kilka plików naraz. Każdy trafi na Dysk do folderu „Relacje i zdjęcia” i zapisze się jako osobny wpis.</small>'+
+    '<details class="compact"><summary>Albo wklej link do pliku na Dysku</summary>'+f('link','Link do pliku na Dysku')+'</details>'+f('title','Co jest na materiale? (opcjonalnie)');
+  if (type==='story'||type==='photo') return '<p class="muted">Wrzuć '+(type==='story'?'relację':'zdjęcie')+' do folderu i wklej link do pliku. Dodaj osobny wpis dla każdego materiału.</p><div class="actions"><a class="button subtle" href="'+mediaFolder+'" target="_blank" rel="noopener noreferrer">Otwórz folder „Relacje i zdjęcia”</a></div>'+f('link','Link do pliku na Dysku')+f('title','Co jest na materiale? (opcjonalnie)');
+  return grid(f('code','Kod klientki',{hint:'Bez imienia, nazwiska i telefonu.'}),f('service','Jaki zabieg?'),f('source','Skąd o mnie wie?'))+
+    f('eligible','Pierwsza wizyta w Twinspired, opłacona i wykonana przeze mnie?',{options:{yes:'Tak',no:'Nie'}});
+}
+function openEntry(type,id) {
+  const prior = id ? state.entries[id] : null;
+  type = prior?.type || type;
+  const entryDate = prior?.date || day;
+  const lock=state.weeks[weekFor(entryDate)]?.submitted;
+  if (!type || lock) return;
+  dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+(type==='pick'?'Co chcesz dopisać?':sectionLabels[type])+'</h2>'+button('Zamknij','data-close aria-label="Zamknij"')+'</div>';
+  if (type==='pick') {
+    dialog.insertAdjacentHTML('beforeend','<div class="group actions">'+types.map(t=>button(sectionLabels[t],'data-type="'+t+'"')).join('')+'</div>');
+    dialog.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>openEntry(b.dataset.type));
+  } else {
+    dialog.insertAdjacentHTML('beforeend','<p class="muted">'+short(entryDate)+'</p><form novalidate>'+entryFields(type,prior?.data||{})+'<div class="actions">'+submit('Zapisz wpis')+(type==='time'?button('Użyj notatki dnia','data-use-note'):'')+(id?button('Usuń','data-remove'):'')+'</div>'+note()+'</form>');
+    const form=dialog.querySelector('form');
+    if (type==='time') {
+      const match = () => form.querySelectorAll('[data-kind]').forEach(section=>{ const visible = section.dataset.kind===form.elements.kind.value; section.hidden=!visible; section.querySelector('input').disabled=!visible; });
+      form.elements.kind.onchange=match;
+      form.querySelector('[data-use-note]').onclick=()=>{
+        const draft=app.querySelector('#day-form').elements;
+        const text=[draft.note.value.trim(),draft.effect.value.trim()].filter(has).join('\n');
+        if(text&&!form.elements.result.value) form.elements.result.value=text.slice(0,2000);
+        form.elements.result.focus();
+      };
+      match();
+    }
+    form.onsubmit=async ev=>{
+      ev.preventDefault();
+      const d=formData(form);
+      const files=[...(form.elements.files?.files||[])];
+      if ((type==='story'||type==='photo') && files.length && !id) {
+        if (files.some(file=>file.size>45*1024*1024)) { msg(form,'Jeden z plików ma ponad 45 MB. Wrzuć go przez folder na Dysku i wklej link.',true); return; }
+        const sendButton=form.querySelector('[type=submit]'); sendButton.disabled=true;
+        try {
+          const added=[];
+          for (const [i,file] of files.entries()) {
+            msg(form,'Wysyłam plik '+(i+1)+' z '+files.length+'…');
+            added.push({date:entryDate,type,data:{link:await uploadFile(file,entryDate),title:d.title||file.name.slice(0,200)}});
+          }
+          const next=structuredClone(state);
+          for (const entry of added) next.entries[crypto.randomUUID()]=entry;
+          await save(next); dialog.close(); refreshDayEntries();
+        } catch(e) { msg(form,e.message,true); sendButton.disabled=false; }
+        return;
+      }
+      const errors=entryErrors(type,d);
+      if (errors.link && form.elements.files) form.querySelector('details')?.setAttribute('open','');
+      if ((type==='story'||type==='photo')&&driveId(d.link)&&Object.entries(state.entries).some(([key,e])=>key!==id&&['story','photo'].includes(e.type)&&driveId(e.data.link)===driveId(d.link))) errors.link='Ten plik jest już w raporcie. Wklej link do innego materiału.';
+      if (!validate(form,errors)) return;
+      const next=structuredClone(state);
+      next.entries[id || crypto.randomUUID()]={date:entryDate,type,data:d};
+      try { await save(next); dialog.close(); refreshDayEntries(); } catch(e) { msg(form,e.message,true); }
+    };
+    const remove=form.querySelector('[data-remove]');
+    if (remove) remove.onclick=async()=>{if (!confirm('Usunąć ten wpis?')) return;const next=structuredClone(state);delete next.entries[id];try{await save(next);dialog.close();refreshDayEntries();}catch(e){msg(form,e.message,true);} };
+  }
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  if (!dialog.open) dialog.showModal();
+}
+function dayEntries() {
+  const rows=entries(day,day);
+  if (!rows.length) return '';
+  return rows.map(([id,e])=>'<div class="line heading"><p>'+escape(entryLabel(e))+' '+(e.data.link?anchor(e.data.link,'Otwórz'):'')+'</p>'+
+    (state.weeks[weekFor(day)]?.submitted?'':button('Edytuj','data-entry="'+escape(id)+'" aria-label="Edytuj '+escape(entryLabel(e))+'"'))+'</div>').join('');
+}
+function refreshDayEntries() {
+  app.querySelector('#day-entries').innerHTML=dayEntries();
+  app.querySelectorAll('[data-entry]').forEach(b=>b.onclick=()=>openEntry(null,b.dataset.entry));
+  const progress=app.querySelector('#week-progress');
+  if(progress) progress.innerHTML=weekProgress(week(activeWeek));
+  const box=app.querySelector('#week-box');
+  if(box) box.innerHTML=weekBox();
+}
+// Lista „co jeszcze brakuje” w tygodniu wybranego dnia. Po końcu tygodnia braki są na czerwono.
+function weekBox() {
+  const row=week(weekFor(day));
+  if(row.i===-1) return '<h2>Tydzień startowy</h2><p class="muted">Liczą się godziny i nowe klientki.</p>';
+  const e=weekEvidence(row), report=state.weeks[row.key], over=today>row.end;
+  const item=(ok,text)=>'<li class="'+(ok?'good':over?'missing':'')+'">'+(ok?'✓ ':'○ ')+text+'</li>';
+  return '<h2>Ten tydzień · '+dateLabel(row.start,row.end)+'</h2><ul class="checks">'+
+    item(e.actions>=5&&e.newActions>=2,'Działania dla klientek '+e.actions+'/5, w tym nowe propozycje lub polecenia '+e.newActions+'/2')+
+    item(e.posts>=2&&e.visual,'Posty '+e.posts+'/2'+(e.visual?'':', jeden jako film lub przed i po'))+
+    item(e.stories>=4,'Relacje w '+e.stories+'/4 dniach')+
+    item(!!report?.submitted,report?.submitted?'Raport tygodnia oddany':'Raport tygodnia do '+short(row.due)+', godz. 12:00')+
+    '</ul>';
+}
+const quickLabels = {time:'Czas pracy',story:'Relacja',photo:'Zdjęcie',post:'Post',action:'Działanie',client:'Nowa klientka'};
+function weekEvidence(row) {
+  const rows=entries(row.start,row.end);
+  const actions=new Map(), posts=new Map(), stories=new Set(), storyDays=new Set();
+  for (const [,e] of rows) {
+    if (Object.keys(entryErrors(e.type,e.data)).length) continue;
+    if (e.type==='action') {
+      const key=norm(e.data.target);
+      const qualifies=['proposal','referral'].includes(e.data.kind);
+      actions.set(key,(actions.get(key)||false)||qualifies);
+    }
+    if (e.type==='post') {
+      const key=postId(e.data.link);
+      posts.set(key,(posts.get(key)||false)||e.data.format==='visual');
+    }
+    if (e.type==='story'&&!stories.has(driveId(e.data.link))) {
+      stories.add(driveId(e.data.link));
+      storyDays.add(e.date);
+    }
+  }
+  const record=state.weeks[row.key]||{};
+  return {actions:actions.size,newActions:[...actions.values()].filter(Boolean).length,posts:posts.size,visual:[...posts.values()].some(Boolean),stories:storyDays.size, replies:Number(record.inquiries)===0 || record.reply==='yes'};
+}
+function weekProgress(row) {
+  if(row.i===-1) return 'Tydzień startowy · godziny i nowe klientki';
+  const e=weekEvidence(row);
+  return 'Działania '+e.actions+'/5 · posty '+e.posts+'/2 · relacje '+e.stories+'/4 dni';
+}
+const counts = {inquiries:'Zapytania',bookings:'Zapisy',visits:'Płatne wizyty',newClients:'Nowe klientki',adSpend:'Wydatki na reklamy (zł)',revenue:'Wpływy z wizyt (zł)',materials:'Koszt materiałów (zł)'};
+function reportContent(row) {
+  const d=state.weeks[row.key]||{};
+  const lock=d.submitted;
+  return '<p class="muted">Raport do '+short(row.due)+' do 12:00 · '+(d.submitted?'Oddany '+new Date(d.submitted).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'}):'Szkic')+'</p>'+
+  '<p id="week-progress" class="compact">'+weekProgress(row)+'</p><form id="week-form" novalidate><fieldset '+(lock?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0"><div class="group">'+Object.entries(counts).map(([k,l])=>field(k,l,d[k],{type:['adSpend','revenue','materials'].includes(k)?'decimal':'count'})).join('')+'</div>'+
+  '<div id="reply">'+field('reply','Czy na wszystkie zapytania odpowiedziałam na czas, podając cenę i termin?',d.reply,{options:{yes:'Tak',no:'Nie'},hint:'Tego samego lub następnego dnia, z pominięciem niedziel i świąt.'})+'</div>'+
+  field('block','Co mnie zatrzymało?',d.block,{area:'short-text',hint:'Jeśli nic, wpisz „Nic”.'})+
+  field('next','3 najważniejsze rzeczy na następny tydzień',d.next,{area:'short-text',hint:'Każdą rzecz zapisz w osobnej linii.'})+
+  '</fieldset><div class="actions">'+(lock?'':button('Zapisz szkic','data-draft')+submit('Oddaj raport'))+'</div>'+note()+'</form>'+
+  (session?'':'<p class="muted compact">Po oddaniu pobierz dane i umieść je w '+anchor(reportFolder,'folderze raportów')+', żeby Krystian mógł je wczytać.</p>');
+}
+function reportErrors(d) {
+  const errors={};
+  for (const k of Object.keys(counts)) {
+    const n=numeric(d[k]);
+    if (!Number.isFinite(n)||(!['adSpend','revenue','materials'].includes(k)&&!Number.isInteger(n))) errors[k]='Wpisz liczbę. Jeśli nic nie było, wpisz 0.';
+  }
+  if (Number(d.inquiries)>0&&!['yes','no'].includes(d.reply)) errors.reply='Wybierz Tak albo Nie.';
+  if (!has(d.block)) errors.block='Napisz, co Cię zatrzymało, lub wpisz „Nic”.';
+  if (String(d.next||'').split('\n').filter(has).length!==3) errors.next='Wpisz 3 rzeczy, każdą w osobnej linii.';
+  return errors;
+}
+function bindReport(row) {
+  const form=app.querySelector('#week-form');
+  const reply=app.querySelector('#reply');
+  const lock=!!form.querySelector('fieldset').disabled;
+  const change=()=>{reply.hidden=!(numeric(form.elements.inquiries.value)>0);form.elements.reply.disabled=reply.hidden||lock;};
+  change();
+  form.elements.inquiries.oninput=change;
+  const store=async(final)=>{
+    const d=formData(form);
+    if(final&&today<row.end) {msg(form,'Raport możesz oddać w ostatnim dniu tygodnia lub później.',true);return;}
+    if(final&&!validate(form,reportErrors(d))) {msg(form,'Uzupełnij zaznaczone pola.',true);return;}
+    const next=structuredClone(state), prior=state.weeks[row.key];
+    next.weeks[row.key]={...d,submitted:prior?.submitted||(final?new Date().toISOString():null)};
+    try {await save(next); if(final){render();app.querySelector('#week-panel').open=true;msg(app.querySelector('#week-form'),'Raport oddany.');}else msg(form,final?'Raport oddany.':'Szkic zapisany.');} catch(e){msg(form,e.message,true);}
+  };
+  if (!lock) {
+    form.onsubmit=(e)=>{e.preventDefault();return store(true);};
+    form.querySelector('[data-draft]').onclick=()=>store(false);
+  }
+}
+const goalTitles={ad1:'Reklama Meta · start',ad2:'Reklama Meta · poprawka',promo:'Akcja promocyjna'};
+function goalFields(key,d) {
+  const f=(n,l,o)=>field(n,l,d[n],o);
+  const grid=(...fields)=>'<div class="group">'+fields.join('')+'</div>';
+  if(key==='promo') return grid(f('planDate','Kiedy wysłałam plan?',{type:'date'}),f('start','Kiedy ruszyła akcja?',{type:'date'}),f('end','Kiedy podsumowałam wynik?',{type:'date'}))+
+    f('plan','Co robię, dla kogo i jaka jest nagroda?',{area:'short-text',hint:'W konkursie nagroda to zabieg lub bon, a warunek to zapis lub polecenie.'})+
+    grid(f('cost','Koszt (zł)',{type:'decimal'}),f('bookings','Zapisy',{type:'count'}),f('visits','Płatne wizyty',{type:'count'}))+f('link','Link do planu lub efektu (opcjonalnie)');
+  const denied=key==='ad1'?f('mode','Co się stało z budżetem?',{options:{running:'Reklama ruszyła',denied:'Budżet odrzucony, reklama gotowa w panelu'}}):'';
+  return denied+grid(f('start',key==='ad1'?'Kiedy ruszyła lub była gotowa?':'Kiedy ruszyła druga wersja?',{type:'date'}),f('end','Kiedy spisałam wyniki po 7 dniach?',{type:'date'}),f('shift','O ile dni przesunął się termin?',{type:'count',hint:'Tylko dni opóźnienia decyzji o budżecie. Puste pole = 0.'}))+
+    f('service','Jaka usługa i jak się zapisać?',{area:'short-text',hint:'Wpisz usługę, okolice i czy reklama prowadzi do wiadomości lub zapisu.'})+
+    (key==='ad2'?f('change','Jaką jedną rzecz zmieniłam po pierwszej wersji?'):'')+
+    grid(f('spend','Wydane (zł)',{type:'decimal'}),f('messages','Wiadomości',{type:'count'}),f('bookings','Zapisy',{type:'count'}),f('visits','Wizyty',{type:'count'}))+
+    f('link','Link do zrzutu z panelu Meta');
+}
+function goalErrors(key,d,p) {
+  const errors={};
+  const missing=(keys)=>keys.forEach(k=>{if(!has(d[k])) errors[k]='Uzupełnij to pole.';});
+  const dates=(keys)=>keys.forEach(k=>{if(d[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(d[k])) errors[k]='Wpisz poprawną datę.';});
+  const numbers=(keys)=>keys.forEach(k=>{const n=numeric(d[k]); if(!Number.isFinite(n)||(!['cost','spend'].includes(k)&&!Number.isInteger(n))) errors[k]='Wpisz liczbę, może być 0.';});
+  if(key==='promo') {
+    missing(['planDate','start','end','plan']); dates(['planDate','start','end']); numbers(['cost','bookings','visits']);
+    if(d.planDate&&!between(d.planDate,p.from,plus(p.start,6))) errors.planDate='Plan był wymagany do końca pierwszego tygodnia.';
+    if(d.planDate&&d.start&&d.planDate>d.start) errors.start='Plan musi być przed startem akcji.';
+    if(d.end&&(!between(d.end,p.from,p.to)||(d.start&&d.end<d.start))) errors.end='Wynik musi być po starcie, do końca tego okresu.';
+    if(d.link&&!url(d.link)) errors.link='Wklej prawidłowy link HTTPS.';
+  } else {
+    missing(['start','service','link',...(key==='ad1'?['mode']:[]),...(key==='ad2'?['change']:[])]);
+    dates(['start','end']);
+    if(!driveId(d.link)) errors.link='Wklej link do zrzutu ekranu na Dysku.';
+    if(has(d.shift)&&(!Number.isInteger(numeric(d.shift))||Number(d.shift)>90)) errors.shift='Wpisz liczbę dni od 0 do 90.';
+    const deadline=plus(p.start,(key==='ad1'?6:20)+(Number(d.shift)||0));
+    if(d.start&&!between(d.start,p.from,deadline)) errors.start='Termin startu to '+short(deadline)+'.';
+    if(!(key==='ad1'&&d.mode==='denied')) {
+      numbers(['spend','messages','bookings','visits']);
+      if(!d.end||(d.start&&d.end<plus(d.start,6))) errors.end='Potrzeba co najmniej 7 dni emisji, licząc dzień startu.';
+    }
+    if(key==='ad2') {
+      const first=state.goals[p.n+':ad1'];
+      if(first?.mode!=='denied'&&(!first?.end||d.start<first.end)) errors.change='Uzupełnij wynik pierwszej wersji przed uruchomieniem drugiej.';
+    }
+  }
+  return errors;
+}
+function openGoal(key,p) {
+  const id=p.n+':'+key;
+  const prior=state.goals[id]||{};
+  dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+goalTitles[key]+'</h2>'+button('Zamknij','data-close aria-label="Zamknij"')+'</div><form novalidate>'+goalFields(key,prior)+
+  '<div class="actions">'+submit('Zapisz cel')+button('Zapisz szkic','data-goal-draft')+'</div>'+note()+'</form>';
+  const form=dialog.querySelector('form');
+  const mode=form.elements.mode;
+  const toggle=()=>{
+    if(!mode) return;
+    for(const k of ['end','spend','messages','bookings','visits']) {
+      const element=form.elements[k];
+      element.disabled=mode.value==='denied';
+      element.closest('.field').hidden=element.disabled;
+    }
+  };
+  if(mode) mode.onchange=toggle;
+  toggle();
+  const persist=async(final)=>{
+    const d=formData(form);
+    if(final&&!validate(form,goalErrors(key,d,p))) {msg(form,'Uzupełnij zaznaczone pola.',true);return;}
+    const next=structuredClone(state);
+    next.goals[id]={...d,submitted:final?(prior.submitted||new Date().toISOString()):null};
+    try{await save(next);dialog.close();app.querySelector('#goals').innerHTML=goalButtons(p);bindGoals(p);}catch(e){msg(form,e.message,true);}
+  };
+  form.onsubmit=(e)=>{e.preventDefault();return persist(true);};
+  form.querySelector('[data-goal-draft]').onclick=()=>persist(false);
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.showModal();
+}
+function goalButtons(p) {
+  return Object.entries(goalTitles).map(([k,title])=>'<div class="heading line"><p>'+title+' · <span class="muted">'+(state.goals[p.n+':'+k]?.submitted?'Uzupełnione':state.goals[p.n+':'+k]?'Szkic':'Do uzupełnienia')+'</span></p>'+button('Otwórz','data-goal="'+k+'"')+'</div>').join('');
+}
+function bindGoals(p) {
+  app.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>openGoal(b.dataset.goal,p));
+}
+const periodOptions = () => {
+  const n=Math.max(2,Number(weekFor(today).split(':')[0])+1,activePeriod);
+  return Object.fromEntries(Array.from({length:Math.min(40,n+1)},(_,i)=>{const p=period(i);return [i,'Okres '+(i+1)+' · '+dateLabel(p.from,p.to)];}));
+};
+const fileOptions = ()=>' <details class="panel"><summary>Dane na tym urządzeniu</summary><p class="muted">Przeglądarka zapisuje dane na tym urządzeniu. Żeby przenieść wpisy lub zrobić kopię, pobierz plik danych.</p><div class="actions">'+button('Pobierz dane','data-export')+button('Wczytaj dane','data-import')+'<input type="file" id="import-file" accept=".json,application/json" hidden></div>'+note()+'</details>';
+function bindFiles() {
+  const exp=app.querySelector('[data-export]');
+  if(!exp) return;
+  const section=exp.closest('details'), input=section.querySelector('#import-file');
+  exp.onclick=()=>{
+    const blob=new Blob([JSON.stringify({format:'raporciki-weroniki/1',exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});
+    const href=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=href; link.download='Raporciki_dane_'+today+'.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(href),30000);
+  };
+  section.querySelector('[data-import]').onclick=()=>input.click();
+  input.onchange=async()=>{
+    try {
+      if(!input.files.length) return;
+      if(input.files[0].size>8000000) throw Error('Ten plik jest za duży.');
+      const raw=JSON.parse(await input.files[0].text());
+      if(raw.format!=='raporciki-weroniki/1') throw Error('Wybierz plik danych z Raporcików.');
+      const incoming=parseState(raw.data);
+      const next=structuredClone(state);
+      for(const key of ['days','entries','weeks','goals','review']) Object.assign(next[key],incoming[key]);
+      const conflict=['days','entries','weeks','goals','review'].some(k=>Object.entries(incoming[k]).some(([id,item])=>state[k][id]&&JSON.stringify(item)!==JSON.stringify(state[k][id])));
+      if(conflict&&!confirm('W pliku są inne wersje zapisanych wpisów. Zastąpić te wpisy danymi z pliku?')) return;
+      await save(next);render();
+      const updated=app.querySelector('[data-export]').closest('details');
+      updated.open=true;msg(updated,'Dane wczytane.');
+    }catch(e){msg(section,e.message,true);}finally{input.value='';}
+  };
+}
+function renderDay() {
+  const d=state.days[day]||{}, row=week(activeWeek), p=period(row.p), locked=state.weeks[weekFor(day)]?.submitted;
+  const weekChoices=Object.fromEntries((row.p===0?[-1,0,1,2,3]:[0,1,2,3]).map(i=>{const w=week(row.p+':'+i);return [w.key,(i===-1?'Start':'Tydzień '+(i+1))+' · '+dateLabel(w.start,w.end)];}));
+  app.innerHTML='<div class="heading"><h1>Mój dzień</h1>'+field('day','Data',day,{type:'date',min:launch,max:today})+'</div>'+
+    '<section class="panel" aria-label="Notatka z dnia"><form id="day-form" novalidate>'+
+    '<fieldset '+(locked?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0">'+
+    field('note','Co zrobiłam?',d.note,{area:'wide-text'})+field('effect','Efekt, linki lub uwagi',d.effect,{area:'short-text'})+'</fieldset>'+
+    '<div class="actions">'+(locked?'<p class="muted">Raport za ten tydzień jest oddany.</p>':submit('Zapisz dzień'))+'</div>'+note()+'</form>'+
+    (locked?'':'<div class="line"><p><strong>Dodaj do tego dnia</strong></p><div class="quick">'+Object.entries(quickLabels).map(([t,l])=>button('+ '+l,'data-add="'+t+'"')).join('')+'</div></div>')+
+    '<div id="day-entries">'+dayEntries()+'</div></section>'+
+    '<section class="panel" id="week-box">'+weekBox()+'</section>'+
+    '<details id="week-panel" class="panel"><summary>Raport tygodnia'+(state.weeks[row.key]?.submitted?' · oddany':'')+'</summary><div class="group">'+field('period','Okres',String(p.n),{options:periodOptions()})+field('week','Tydzień',row.key,{options:weekChoices})+'</div>'+reportContent(row)+'</details>'+
+    '<details id="goal-panel" class="panel"><summary>Reklama i akcja promocyjna</summary><div id="goals">'+goalButtons(p)+'</div></details>'+
+    (session?'':fileOptions());
+  const form=app.querySelector('#day-form');
+  const dayInput=app.querySelector('[name=day]');
+  const choices=app.querySelector('#week-panel');
+  let dirty = false;
+  form.oninput=()=>{dirty=true;};
+  dayInput.onchange=()=>{
+    if(!between(dayInput.value,launch,today)||(dirty&&!confirm('Przejść na inny dzień bez zapisywania notatki?'))) {dayInput.value=day;return;}
+    day=dayInput.value;
+    activeWeek=weekFor(day);render();
+  };
+  const changeWeek=(key)=>{
+    const prior=formData(form);
+    activeWeek=key;render();app.querySelector('#week-panel').open=true;
+    if(dirty) for(const [k,v] of Object.entries(prior)) app.querySelector('#day-form').elements[k].value=v;
+    if(dirty) app.querySelector('#day-form').dispatchEvent(new Event('input'));
+  };
+  choices.querySelector('[name=period]').onchange=(e)=>{if(e.target.value!=='')changeWeek(e.target.value+':0');};
+  choices.querySelector('[name=week]').onchange=(e)=>{if(e.target.value)changeWeek(e.target.value);};
+  app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>openEntry(b.dataset.add));
+  if(!locked) {
+    form.onsubmit=async(e)=>{
+      e.preventDefault();
+      const values=formData(form);
+      if(!validate(form,{...(has(values.note)?{}:{note:'Wpisz, co dziś robiłaś.'})})) return;
+      const next=structuredClone(state);next.days[day]=values;
+      try{await save(next);dirty=false;msg(form,'Dzień zapisany.');}catch(error){msg(form,error.message,true);}
+    };
+  }
+  refreshDayEntries();bindReport(row);bindGoals(p);bindFiles();
+}
+// Kanoniczny zapis (posortowane klucze), żeby dowód zatwierdzenia nie zależał od kolejności kluczy po przesłaniu.
+const digest = (v) => Array.isArray(v) ? '['+v.map(digest).join(',')+']' : (v && typeof v === 'object') ? '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+digest(v[k])).join(',')+'}' : JSON.stringify(v === undefined ? null : v);
+function payout(p) {
+  const rows=entries(p.from,p.to), cap={acquisition:0,content:0,learning:0,other:0}, content=new Map();
+  for(const [,e] of rows) {
+    if(e.type!=='time'||Object.keys(entryErrors('time',e.data)).length) continue;
+    const d=e.data,n=duration(d.minutes);
+    if(d.kind==='acquisition'||d.kind==='other') cap[d.kind]+=n;
+    if(d.kind==='content') {
+      const item=norm(d.item);
+      content.set(item,(content.get(item)||0)+n);
+    }
+    if(d.kind==='learning'&&weekFor(e.date)===weekFor(d.used)&&d.used>=e.date&&d.used<=today) cap.learning+=n;
+  }
+  cap.content=Math.min(660,[...content.values()].reduce((s,n)=>s+Math.min(45,n),0));
+  cap.learning=Math.min(480,cap.learning);
+  const supported=Math.min(cap.acquisition,cap.content+cap.learning+cap.other), minutes=cap.acquisition+supported;
+  const amount=Math.min(2000,Math.round(minutes*3640/60)/100);
+  const rewards=[];
+  const flag=(key, label, amount, eligible, why, proof)=>{
+    const approval=state.review[key];
+    rewards.push({key,label,amount,eligible,why,proof,approved:eligible&&approval?.confirmed===true&&approval.proof===proof});
+  };
+  for(let i=0;i<4;i++) {
+    const row=week(p.n+':'+i), report=state.weeks[row.key];
+    const valid=report?.submitted&&!Object.keys(reportErrors(report)).length;
+    const onTime=valid&&Date.parse(report.submitted)<=reportDeadline(row.late);
+    const status=!valid?'Brak oddanego raportu':!onTime?'Raport po terminie +48 h':'';
+    const ev=weekEvidence(row);
+    const list=entries(row.start,row.end);
+    const acquisitionProof=digest([report,list.filter(([,e])=>e.type==='action')]);
+    const instagramProof=digest([report,list.filter(([,e])=>['post','story'].includes(e.type))]);
+    flag(row.key+':acquire','Tydzień '+(i+1)+' · pozyskiwanie',150,onTime&&ev.actions>=5&&ev.newActions>=2&&ev.replies,
+      status||ev.actions+'/5 działań · '+ev.newActions+'/2 nowych propozycji lub poleceń'+(ev.replies?'':' · odpowiedzi do sprawdzenia'),acquisitionProof);
+    flag(row.key+':instagram','Tydzień '+(i+1)+' · Instagram',50,onTime&&ev.posts>=2&&ev.visual&&ev.stories>=4,
+      status||ev.posts+'/2 posty · '+ev.stories+'/4 dni relacji'+(ev.visual?'':' · brakuje filmu lub przed i po'),instagramProof);
+  }
+  for(const [key,name] of Object.entries(goalTitles)) {
+    const g=state.goals[p.n+':'+key]||{}, errors=goalErrors(key,g,p);
+    const submitted=!!g.submitted&&!Object.keys(errors).length;
+    const w=weekFor(key==='promo'?g.end:g.start);
+    const goalReport=state.weeks[w];
+    const timely=goalReport?.submitted&&!Object.keys(reportErrors(goalReport)).length&&Date.parse(goalReport.submitted)<=reportDeadline(week(w).late);
+    flag(p.n+':'+key,name,key==='promo'?300:200,submitted&&timely,!submitted?'Brakuje kompletnego celu':!timely?'Brak raportu tygodnia oddanego w terminie +48 h':'Dowody do sprawdzenia',digest([g,goalReport]));
+  }
+  const seen=new Set(), all=Object.entries(state.entries).sort(([a,x],[b,y])=>x.date.localeCompare(y.date)||a.localeCompare(b));
+  for(const [id,e] of all) {
+    if(e.type!=='client'||e.data.eligible!=='yes'||Object.keys(entryErrors('client',e.data)).length) continue;
+    const code=norm(e.data.code), first=!seen.has(code);
+    seen.add(code);
+    if(!between(e.date,p.from,p.to)) continue;
+    flag('client:'+id,'Nowa klientka · '+e.data.code,100,first,first?short(e.date)+' · '+e.data.service+' · '+e.data.source:'Ten kod był już wpisany jako pierwsza płatna wizyta',digest(e));
+  }
+  const weekRows=(p.n===0?[-1,0,1,2,3]:[0,1,2,3]).map(i=>week(p.n+':'+i));
+  const stats=Object.fromEntries(Object.keys(counts).map(k=>[k,weekRows.reduce((acc,w)=>{const d=state.weeks[w.key];return acc+(d?.submitted?(numeric(d[k])||0):0);},0)]));
+  const submittedCount=weekRows.filter(w=>state.weeks[w.key]?.submitted).length;
+  return {rows,cap,minutes,amount,rewards,weekRows,stats,submittedCount,hoursApproved:state.review[p.n+':hours']?.confirmed===true&&state.review[p.n+':hours']?.proof===digest(rows.filter(([,e])=>e.type==='time'))};
+}
+function evidence(row) {
+  return row.length?row.map(([,e])=>'<div class="line"><p>'+short(e.date)+' · <strong>'+escape(entryLabel(e))+'</strong></p><p>'+escape(e.data.result||e.data.source||e.data.cta||'')+'</p>'+
+    (e.data.used?'<small>Wdrożenie '+short(e.data.used)+'</small>':'')+(e.data.link?anchor(e.data.link,'Otwórz dowód'):'')+'</div>').join(''):'<p class="muted">Brak wpisów.</p>';
+}
+// Co Weronika wpisała w ostatnich 7 dniach - widać od razu po otwarciu rozliczenia.
+function recentFeed() {
+  const since=plus(today,-6);
+  const list=entries(since,today);
+  const dates=unique([...Object.keys(state.days).filter(d=>between(d,since,today)),...list.map(([,e])=>e.date)]).sort().reverse();
+  if(!dates.length) return '<p class="muted">W ostatnich 7 dniach nie ma jeszcze wpisów.</p>';
+  return dates.map(date=>{
+    const n=state.days[date]||{};
+    return '<div class="line"><p><strong>'+short(date)+'</strong> '+escape(n.note||'')+'</p>'+(n.effect?'<p class="muted">'+escape(n.effect)+'</p>':'')+
+      list.filter(([,e])=>e.date===date).map(([,e])=>'<p class="compact">• '+escape(sectionLabels[e.type])+': '+escape(entryLabel(e))+' '+(e.data.link?anchor(e.data.link,'Otwórz'):'')+'</p>').join('')+'</div>';
+  }).join('');
+}
+function accessPanel() {
+  if(!meta.writerLink) return '';
+  return '<section class="panel"><h2>Link dla Weroniki</h2><p class="muted">Otwiera „Mój dzień”. Wyślij go Weronice i niech doda go do ekranu głównego telefonu. Kto ma ten link, może wpisywać dane.</p>'+
+    '<div class="copyrow"><input readonly id="writer-link" value="'+escape(meta.writerLink)+'">'+button('Kopiuj','data-copy')+'</div>'+
+    (meta.sheetUrl?'<p class="compact">'+anchor(meta.sheetUrl,'Wszystkie wpisy w Arkuszu Google')+' <span class="muted">(kopia do podglądu, odświeża się przy każdym zapisie)</span></p>':'')+'</section>';
+}
+function renderReview() {
+  const p=period(activePeriod), r=payout(p);
+  const {amount,hoursApproved,rewards,rows,stats,submittedCount}=r;
+  const approved=(hoursApproved?amount:0)+rewards.filter(x=>x.approved).reduce((sum,x)=>sum+x.amount,0);
+  const pending=(hoursApproved?0:amount)+rewards.filter(x=>x.eligible&&!x.approved).reduce((sum,x)=>sum+x.amount,0);
+  const hoursProof=digest(rows.filter(([,e])=>e.type==='time'));
+  const check=(key,approved)=>button(approved?'Cofnij':'Zatwierdź','data-approval="'+escape(key)+'"');
+  const finance=stats.revenue-stats.materials-stats.adSpend;
+  const entriesText = r.weekRows.map(w=>{
+    const report=state.weeks[w.key], list=rows.filter(([,e])=>between(e.date,w.start,w.end));
+    const days=Object.entries(state.days).filter(([date])=>between(date,w.start,w.end)).sort(([a],[b])=>a.localeCompare(b));
+    let detail=report?.submitted?'<p>Raport oddany · '+new Date(report.submitted).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'})+'</p>':'<p class="missing">'+(report?'Szkic · raport nieoddany':'Brak raportu')+'</p>';
+    if(report?.submitted) detail+= '<p class="compact">'+Object.entries(counts).map(([k,l])=>escape(l)+': '+escape(report[k])).join(' · ')+'</p>'+
+      (Number(report.inquiries)>0?'<p class="compact">Odpowiedzi z ceną i terminem na czas · '+(report.reply==='yes'?'Tak':'Nie')+'</p>':'')+
+      '<div class="line"><p><strong>Co mnie zatrzymało</strong> '+escape(report.block)+'</p><p><strong>Kolejny tydzień</strong>\n'+escape(report.next)+'</p></div>';
+    return '<details class="line"><summary>'+dateLabel(w.start,w.end)+' · '+(report?.submitted?'oddany':report?'szkic':'brak raportu')+'</summary>'+detail+
+      (report?.submitted?'<div class="actions">'+button('Otwórz do poprawy','data-return="'+w.key+'"')+'</div>':'')+
+      days.map(([date,d])=>'<div class="line"><p><strong>'+short(date)+'</strong> '+escape(d.note)+'</p><p>'+escape(d.effect)+'</p></div>').join('')+evidence(list)+'</details>';
+  }).join('');
+  const goals=Object.entries(goalTitles).map(([k,label])=>{
+    const d=state.goals[p.n+':'+k];
+    if(!d) return '';
+    const description=k==='promo'?(d.plan||''):'Usługa: '+(d.service||'')+(d.change?' · Zmiana: '+d.change:'');
+    const tally=k==='promo'?['cost','bookings','visits']:['spend','messages','bookings','visits'];
+    const names={cost:'Koszt (zł)',spend:'Wydane (zł)',messages:'Wiadomości',bookings:'Zapisy',visits:'Wizyty'};
+    return '<div class="line"><p><strong>'+label+'</strong> '+escape(description)+'</p><p>'+tally.filter(key=>has(d[key])).map(key=>names[key]+' '+escape(d[key])).join(' · ')+'</p>'+anchor(d.link,'Otwórz dowód')+'</div>';
+  }).join('');
+  app.innerHTML='<div class="heading"><h1>Rozliczenie</h1>'+field('reviewPeriod','Okres',String(p.n),{options:periodOptions()})+'</div>'+
+    '<section class="panel"><div class="heading"><h2>Do wypłaty · zatwierdzone</h2><span class="tag">Do środy '+short(plus(p.to,3))+'</span></div><p class="money">'+suffix.format(approved)+'</p><p>Do sprawdzenia <strong>'+suffix.format(pending)+'</strong> · Oddane raporty '+submittedCount+'/'+r.weekRows.length+'</p>'+note()+'</section>'+
+    '<section class="panel"><div class="heading"><h2>Ostatnie 7 dni Weroniki</h2>'+(session?'<span class="muted">odświeża się samo</span>':'')+'</div>'+recentFeed()+'</section>'+
+    '<section class="panel"><h2>Godziny i premie</h2>'+
+    '<div class="heading line"><div><strong>Godziny · '+suffix.format(amount)+'</strong><p class="muted">'+r.minutes+' min do rozliczenia · '+r.cap.acquisition+' min pozyskiwania</p></div>'+(amount?check(p.n+':hours',hoursApproved):'')+'</div>'+
+    rewards.map(q=>'<div class="heading line"><div><strong>'+escape(q.label)+' · '+suffix.format(q.amount)+'</strong><p class="'+(q.eligible?'muted':'missing')+'">'+escape(q.approved?'Zatwierdzone':q.why)+'</p></div>'+(q.eligible?check(q.key,q.approved):'')+'</div>').join('')+
+    '</section><section class="panel"><h2>Co się dzieje w salonie</h2><p class="muted">Suma z oddanych raportów</p><table aria-label="Wynik okresu"><tbody>'+
+    Object.entries(counts).map(([k,label])=>'<tr><th scope="row">'+label+'</th><td>'+(['adSpend','revenue','materials'].includes(k)?suffix.format(stats[k]):stats[k])+'</td></tr>').join('')+
+    '<tr><th scope="row">Po materiałach i reklamie</th><td><strong>'+suffix.format(finance)+'</strong></td></tr></tbody></table></section>'+
+    '<section class="panel"><h2>Raporty i dowody</h2>'+entriesText+(goals?'<details class="line"><summary>Reklama i akcja promocyjna</summary>'+goals+'</details>':'')+'</section>'+
+    accessPanel()+(session?'':fileOptions());
+  const copy=app.querySelector('[data-copy]');
+  if(copy) copy.onclick=async()=>{
+    const input=app.querySelector('#writer-link');
+    try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+    copy.textContent='Skopiowano';
+  };
+  app.querySelector('[name=reviewPeriod]').onchange=e=>{if(e.target.value!==''){activePeriod=Number(e.target.value);render();}};
+  app.querySelectorAll('[data-return]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Otworzyć raport do poprawy? Powiązane premie trzeba będzie zatwierdzić ponownie.')) return;
+    const next=structuredClone(state), key=b.dataset.return;
+    next.weeks[key].submitted=null;
+    delete next.review[key+':acquire'];
+    delete next.review[key+':instagram'];
+    b.disabled=true;
+    try{await save(next);render();}catch(e){msg(app,e.message,true);b.disabled=false;}
+  });
+  app.querySelectorAll('[data-approval]').forEach(b=>b.onclick=async()=>{
+    const key=b.dataset.approval, reward=rewards.find(x=>x.key===key), prior=reward?reward.approved:hoursApproved;
+    const next=structuredClone(state);
+    if(prior) delete next.review[key]; else next.review[key]={confirmed:true,proof:reward?.proof||hoursProof};
+    b.disabled=true;
+    try{await save(next);render();}catch(e){msg(app,e.message,true);b.disabled=false;}
+  });
+  bindFiles();
+}
+function render() {
+  document.querySelectorAll('[data-view]').forEach(b=>{
+    b.hidden=session&&((role==='writer'&&b.dataset.view==='review')||(role==='reviewer'&&b.dataset.view==='day'));
+    if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    b.onclick=()=>{view=b.dataset.view;render();};
+  });
+  app.dataset.dirty='';
+  if(view==='review') renderReview(); else renderDay();
+}
+// Odświeżanie w tle: co 45 s pobiera nowe wpisy, ale nie przerywa pisania ani otwartego okienka.
+function busy() {
+  const a=document.activeElement;
+  return dialog.open || app.dataset.dirty==='1' || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id!=='writer-link');
+}
+function startPolling() {
+  if(!session) return;
+  setInterval(async()=>{
+    if(document.hidden||busy()) return;
+    try {
+      const data=await remoteGet();
+      if(data.rev===rev||busy()) return;
+      rev=data.rev; state=parseState(data.data);
+      const open=[...app.querySelectorAll('details[open][id]')].map(x=>x.id), y=window.scrollY;
+      render();
+      open.forEach(id=>{const el=app.querySelector('#'+id); if(el) el.open=true;});
+      window.scrollTo(0,y);
+    } catch {}
+  },45000);
+}
+async function start() {
+  const hosted = document.querySelector('meta[name=raporciki-hosted]')?.content==='yes';
+  try {
+    if(window.google?.script?.run) {
+      backend='gas';
+      meta.k=await new Promise(ok=>google.script.url.getLocation(loc=>ok((loc.parameter||{}).k||'')));
+    } else if(hosted) backend='oai';
+    else {
+      const key=new URLSearchParams(location.hash.slice(1)).get('k')||new URLSearchParams(location.search).get('k');
+      if(key) { backend='api'; meta.k=key; }
+    }
+    if(backend!=='local') {
+      const data=await remoteGet();
+      if(!['writer','reviewer'].includes(data.role)) throw Error('To konto nie ma dostępu do raportów.');
+      state=parseState(data.data); rev=data.rev; role=data.role; session=true; view=role==='reviewer'?'review':'day';
+      meta={...meta,upload:!!data.upload,writerLink:data.writerLink||'',sheetUrl:data.sheetUrl||''};
+    } else {
+      const raw=localStorage.getItem(localKey);
+      if(raw) state=parseState(JSON.parse(raw));
+    }
+    app.addEventListener('input',()=>{app.dataset.dirty='1';});
+    render();
+    startPolling();
+  } catch(e) {app.innerHTML='<section class="panel"><p class="missing">'+escape(e.message)+'</p></section>';}
+}
+start();
+</script>
+</body>
+</html>
