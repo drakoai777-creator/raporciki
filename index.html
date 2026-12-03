@@ -6,16 +6,65 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Raporciki Weroniki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f7f5f2;--paper:#fff;--ink:#221e1b;--muted:#655b55;--line:#ded8d2;--brand:#72384f;--soft:#f4e9ee;--danger:#a3333c;--pink:#fff1f1;--green:#246446;font:16px/1.5 system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}header{background:var(--paper);border-bottom:1px solid var(--line)}.shell{width:min(100% - 32px,780px);margin:auto}header .shell{padding:16px 0 0}.brand{font-size:.875rem;color:var(--muted);font-weight:650}nav{display:flex;gap:18px;margin-top:8px}nav button{background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 0}nav button[aria-current=page]{border-color:var(--brand);color:var(--brand)}main{padding:22px 0 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.75rem,4vw,2.1rem);line-height:1.15;letter-spacing:-.035em}h2{font-size:1.2rem}h3{font-size:1.03rem}p+p{margin-top:8px}.muted,small{color:var(--muted)}small{display:block}button,input,textarea,select{font:inherit}button,.button{border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;color:var(--ink);background:var(--paper);font-weight:640;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}.primary{background:var(--brand);border-color:var(--brand);color:#fff}.subtle{background:var(--soft);border-color:var(--soft);color:var(--brand)}button:disabled{opacity:.55;cursor:default}a{color:var(--brand);overflow-wrap:anywhere}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:3px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:clamp(14px,3vw,23px);margin-top:14px}.heading,.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading{justify-content:space-between}.row{align-items:flex-start}.actions{margin-top:14px}.group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px 12px}.field{display:block;min-width:0;margin-top:12px}.field span{display:block;font-weight:650;margin-bottom:4px}.field input,.field textarea,.field select{width:100%;border:1px solid #a79e96;border-radius:7px;min-height:44px;padding:9px 10px;background:white;color:var(--ink)}.field textarea{resize:vertical;min-height:6rem}.field .wide-text{min-height:9.5rem}.field .short-text{min-height:6.25rem}.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--brand);outline-offset:1px}.field .invalid{border:2px solid var(--danger);background:var(--pink)}.missing{color:var(--danger)}.good{color:var(--green)}.message:not(:empty){margin-top:10px}.line{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.line p{overflow-wrap:anywhere;white-space:pre-wrap}details>summary{cursor:pointer;font-weight:650;min-height:44px;padding:9px 0}details[open]>summary{margin-bottom:3px}.compact{margin-top:7px}.money{font-size:2rem;font-weight:750;line-height:1.1;margin:.25rem 0 .45rem}.tabular{font-variant-numeric:tabular-nums}.tag{border-radius:20px;padding:2px 8px;background:var(--soft);color:var(--brand);font-size:.82rem}dialog{border:1px solid var(--line);border-radius:14px;width:min(510px,calc(100% - 22px));max-height:90dvh;color:var(--ink);background:white;padding:18px}dialog::backdrop{background:#1c12147a}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);vertical-align:top}th:last-child,td:last-child{text-align:right}[hidden]{display:none!important}.skip{position:absolute;transform:translateY(-200%)}.skip:focus{transform:none}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px;margin-top:8px}.checks{list-style:none;padding:0;margin:8px 0 0}.checks li{padding:3px 0}.copyrow{display:flex;gap:8px;margin-top:8px}.copyrow input{flex:1;min-width:0;border:1px solid #a79e96;border-radius:7px;padding:8px}
+:root{color-scheme:light;--bg:#FAF8F5;--deep:#F0ECE6;--paper:#fff;--ink:#2A2A2A;--muted:#6B635B;--line:#E5DCCF;--beige:#D4C5B2;--gold:#C9A96E;--gold-d:#8A6C3A;--gold-l:#F7F0E2;--todo:#B4383F;--todo-bg:#FCEDEE;--done:#2F7A55;--done-bg:#E7F3EC;--warn:#8A5A00;--warn-bg:#FFF3D3;--brand:#8A6C3A;--soft:var(--gold-l);--danger:var(--todo);--pink:var(--todo-bg);--green:var(--done);font:16px/1.55 Montserrat,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+header{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.shell{width:min(100% - 32px,820px);margin:auto}header .shell{padding:14px 0 0}
+.brand{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.25rem;font-weight:600;letter-spacing:.01em}.brand small{display:inline;font-family:Montserrat,system-ui,sans-serif;font-size:.78rem;color:var(--muted);font-weight:500;margin-left:6px}
+nav{display:flex;gap:22px;margin-top:6px;overflow-x:auto}nav button{background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 0;min-height:44px;font-weight:600}nav button[aria-current=page]{border-color:var(--gold);color:var(--ink)}
+main{padding:22px 0 60px}h1,h2,h3,p{margin:0}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;letter-spacing:-.01em}h1{font-size:clamp(2rem,5vw,2.5rem);line-height:1.1}h2{font-size:1.45rem;line-height:1.2}h3{font-size:1rem}
+p+p{margin-top:8px}.muted,small{color:var(--muted)}small{display:block;font-size:.84rem;margin-top:3px}
+button,input,textarea,select{font:inherit}
+button,.button{border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;color:var(--ink);background:var(--paper);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:hover,.button:hover{border-color:var(--gold)}
+.primary{background:var(--ink);border-color:var(--ink);color:#fff}.primary:hover{background:#000}
+.subtle{background:var(--gold-l);border-color:var(--gold-l);color:var(--gold-d)}
+button:disabled{opacity:.55;cursor:default}a{color:var(--gold-d);overflow-wrap:anywhere;font-weight:600}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3.5vw,26px);margin-top:16px;box-shadow:0 1px 2px #2a2a2a0a}
+.heading,.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading{justify-content:space-between}.row{align-items:flex-start}.actions{margin-top:16px}
+.group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:4px 14px}
+.field{display:block;min-width:0;margin-top:14px}.field>span{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600;margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%;border:1px solid #BDB2A4;border-left-width:4px;border-radius:9px;min-height:46px;padding:10px 12px;background:white;color:var(--ink)}
+.field input::placeholder,.field textarea::placeholder{color:#A39A90}
+.field textarea{resize:vertical;min-height:6rem}.field .wide-text{min-height:9rem}.field .short-text{min-height:5.5rem}
+.field input:focus,.field textarea:focus,.field select:focus{outline:3px solid #C9A96E66;outline-offset:1px}
+.req>span::after{content:"do wpisania";font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--todo);background:var(--todo-bg);border-radius:20px;padding:1px 8px}
+.req:has(:valid)>span::after{content:"✓ wpisane";color:var(--done);background:var(--done-bg)}
+.req :is(input,textarea,select):invalid{border-left-color:var(--todo)}.req :is(input,textarea,select):valid{border-left-color:var(--done)}
+.field .invalid{border:2px solid var(--todo)!important;border-left-width:6px!important;background:var(--todo-bg)}
+.missing{color:var(--todo)}.good{color:var(--done)}.message:not(:empty){margin-top:10px;font-weight:600}
+.line{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.line p{overflow-wrap:anywhere;white-space:pre-wrap}
+details>summary{cursor:pointer;font-weight:600;min-height:44px;padding:9px 0;list-style-position:outside}details[open]>summary{margin-bottom:4px}
+.compact{margin-top:8px}.money{font-family:'Cormorant Garamond',Georgia,serif;font-size:2.6rem;font-weight:600;line-height:1.05;margin:.3rem 0 .45rem}.tabular{font-variant-numeric:tabular-nums}
+.tag,.chip{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 10px;background:var(--gold-l);color:var(--gold-d);font-size:.8rem;font-weight:700;white-space:nowrap}
+.chip.todo{background:var(--todo-bg);color:var(--todo)}.chip.done{background:var(--done-bg);color:var(--done)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.opt{background:var(--deep);color:var(--muted)}
+.t-time{background:#EDF0F7;color:#3F5280}.t-story{background:#F6EAF1;color:#8C3F66}.t-photo{background:#EFEAF7;color:#5C468F}.t-post{background:#FBEDE4;color:#9A4A1E}.t-action{background:var(--done-bg);color:var(--done)}.t-client{background:var(--gold-l);color:var(--gold-d)}
+dialog{border:1px solid var(--line);border-radius:16px;width:min(540px,calc(100% - 20px));max-height:92dvh;color:var(--ink);background:white;padding:20px}dialog::backdrop{background:#2a2a2a80}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th:last-child,td:last-child{text-align:right}.guide td:last-child,.guide th:last-child{text-align:left}
+[hidden]{display:none!important}.skip{position:absolute;transform:translateY(-200%)}.skip:focus{transform:none}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-top:10px}.quick button{justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;min-height:64px;text-align:left}.quick button small{margin:0;font-weight:500}
+.checks{list-style:none;padding:0;margin:8px 0 0}.checks li{padding:3px 0}
+.copyrow{display:flex;gap:8px;margin-top:8px}.copyrow input{flex:1;min-width:0;border:1px solid #BDB2A4;border-radius:9px;padding:8px}
+.meters{display:grid;gap:12px;margin-top:12px}.meter-top{display:flex;justify-content:space-between;gap:10px;font-weight:600}.bar{height:10px;border-radius:10px;background:var(--deep);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--gold);border-radius:10px}
+.meter.done .bar i{background:var(--done)}.meter.done .meter-top strong{color:var(--done)}.meter.todo .bar i{background:var(--todo)}.meter.todo .meter-top strong{color:var(--todo)}
+.banner{border-radius:12px;padding:12px 14px;margin-top:14px;font-weight:600;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.banner.todo{background:var(--todo-bg);color:var(--todo)}.banner.done{background:var(--done-bg);color:var(--done)}.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.numbers{border:2px solid var(--gold);background:linear-gradient(#fff,#fff) padding-box}.numbers>summary h2{display:inline}
+.summary-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.summary-box div{background:var(--gold-l);border-radius:12px;padding:10px 12px}.summary-box strong{display:block;font-size:1.3rem}
+.step{display:flex;gap:12px;align-items:flex-start}.step b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.9rem}
+.example{background:var(--bg);border:1px dashed var(--beige);border-radius:12px;padding:12px 14px;margin-top:10px;white-space:pre-wrap}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.entry{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.entry p{flex:1;min-width:180px}
+@media(max-width:600px){.guide table,.guide thead,.guide tbody,.guide tr,.guide td{display:block}.guide thead{display:none}.guide tr{border-bottom:1px solid var(--line);padding:10px 0}.guide td{border:0;padding:3px 0}}
 @media(max-width:480px){.shell{width:calc(100% - 24px)}.actions .primary{flex-grow:1}.heading>.field{width:100%}}
 </style>
 </head>
 <body>
 <a class="skip" href="#app">Przejdź do treści</a>
-<header><div class="shell"><div class="brand">Raporciki Weroniki · Twinspired Glow &amp; Grace</div><nav id="nav" aria-label="Widoki"><button data-view="day" aria-current="page">Mój dzień</button><button data-view="review">Rozliczenie</button></nav></div></header>
+<header><div class="shell"><div class="brand">Raporciki Weroniki<small>Twinspired Glow &amp; Grace</small></div><nav id="nav" aria-label="Widoki"><button data-view="day" aria-current="page">Mój dzień</button><button data-view="guide">Jak wypełniać</button><button data-view="review">Rozliczenie</button></nav></div></header>
 <main id="app" class="shell"><p>Otwieram raporciki…</p></main>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <script>
@@ -189,13 +238,13 @@ function validate(form, errors) {
   if (first) first.focus();
   return !first;
 }
-function field(name,label,value='',{type='text',area='',hint='',options,min,max}={}) {
-  const attrs = ' name="'+name+'"'+(min?' min="'+min+'"':'')+(max?' max="'+max+'"':'');
+function field(name,label,value='',{type='text',area='',hint='',options,min,max,req=false,ph=''}={}) {
+  const attrs = ' name="'+name+'"'+(min?' min="'+min+'"':'')+(max?' max="'+max+'"':'')+(req?' required':'')+(ph&&!options?' placeholder="'+escape(ph)+'"':'');
   let control;
   if (options) control = '<select'+attrs+'><option value="">Wybierz…</option>'+Object.entries(options).map(([v,l])=>'<option value="'+escape(v)+'"'+(v===value?' selected':'')+'>'+escape(l)+'</option>').join('')+'</select>';
   else if (area) control = '<textarea'+attrs+' class="'+area+'" maxlength="'+(area==='wide-text'?4000:2000)+'">'+escape(value)+'</textarea>';
   else control = '<input'+attrs+' type="'+(type === 'decimal' || type === 'count' ? 'text' : type)+'"'+(type === 'decimal' || type === 'count' ? ' inputmode="'+(type === 'count'?'numeric':'decimal')+'"' : '')+' value="'+escape(value)+'">';
-  return '<label class="field"><span>'+label+'</span>'+control+(hint?'<small>'+hint+'</small>':'')+'<small class="error missing"></small></label>';
+  return '<label class="field'+(req?' req':'')+'"><span>'+label+'</span>'+control+(hint?'<small>'+hint+'</small>':'')+'<small class="error missing"></small></label>';
 }
 const note = (text='') => '<p class="message" aria-live="polite">'+escape(text)+'</p>';
 const submit = (text) => '<button class="primary" type="submit">'+text+'</button>';
@@ -227,16 +276,17 @@ function entryErrors(type,d) {
 }
 function entryFields(type,d) {
   const f=(n,l,o)=>field(n,l,d[n],o);
+  const R=(o={})=>({...o,req:true});
   const grid=(...fields)=>'<div class="group">'+fields.join('')+'</div>';
-  if (type==='time') return grid(f('kind','Rodzaj pracy',{options:timeKinds}),f('minutes','Ile czasu?',{hint:'Np. 30 min, 1,5h albo 2h.'}))+f('result','Co zrobiłam i jaki był efekt lub link?',{area:'short-text'})+
-    '<div data-kind="content">'+f('item','Która grafika lub post?',{hint:'Przy tym samym materiale użyj tej samej nazwy lub linku.'})+'</div><div data-kind="learning">'+f('used','Kiedy wykorzystałam w praktyce?',{type:'date'})+'</div>';
-  if (type==='action') return grid(f('kind','Co zrobiłam?',{options:actionKinds}),f('target','Do kogo?',{hint:'Lokalna firma, grupa albo kod klientki.'}))+f('result','Co z tego wyszło?',{area:'short-text'});
-  if (type==='post') return f('link','Link do posta lub filmu')+grid(f('service','Jaki zabieg?'),f('cta','Jak można się zapisać?'),f('format','Format',{options:{ordinary:'Zwykły post',visual:'Film lub przed i po'}}));
-  if ((type==='story'||type==='photo') && meta.upload && !d.link) return '<label class="field"><span>'+(type==='story'?'Wybierz relację z telefonu':'Wybierz zdjęcia z telefonu')+'</span><input type="file" name="files" accept="image/*,video/*" multiple></label><small>Możesz zaznaczyć kilka plików naraz. Każdy trafi na Dysk do folderu „Relacje i zdjęcia” i zapisze się jako osobny wpis.</small>'+
-    '<details class="compact"><summary>Albo wklej link do pliku na Dysku</summary>'+f('link','Link do pliku na Dysku')+'</details>'+f('title','Co jest na materiale? (opcjonalnie)');
-  if (type==='story'||type==='photo') return '<p class="muted">Wrzuć '+(type==='story'?'relację':'zdjęcie')+' do folderu i wklej link do pliku. Dodaj osobny wpis dla każdego materiału.</p><div class="actions"><a class="button subtle" href="'+mediaFolder+'" target="_blank" rel="noopener noreferrer">Otwórz folder „Relacje i zdjęcia”</a></div>'+f('link','Link do pliku na Dysku')+f('title','Co jest na materiale? (opcjonalnie)');
-  return grid(f('code','Kod klientki',{hint:'Bez imienia, nazwiska i telefonu.'}),f('service','Jaki zabieg?'),f('source','Skąd o mnie wie?'))+
-    f('eligible','Pierwsza wizyta w Twinspired, opłacona i wykonana przeze mnie?',{options:{yes:'Tak',no:'Nie'}});
+  if (type==='time') return grid(f('kind','Rodzaj pracy',R({options:timeKinds})),f('minutes','Ile czasu?',R({ph:'np. 1,5h albo 45 min'})))+f('result','Co zrobiłam i jaki był efekt?',R({area:'short-text',ph:'np. Napisałam do 3 salonów fryzjerskich o współpracy, 1 odpisał, rozmowa w piątek.'}))+
+    '<div data-kind="content">'+f('item','Która grafika lub post?',R({hint:'Przy tym samym materiale wpisz tę samą nazwę.',ph:'np. Post laminacja brwi - przed i po'}))+'</div><div data-kind="learning">'+f('used','Kiedy wykorzystałam to w praktyce?',R({type:'date',hint:'Nauka liczy się, gdy wykorzystasz ją w tym samym tygodniu.'}))+'</div>';
+  if (type==='action') return grid(f('kind','Co zrobiłam?',R({options:actionKinds})),f('target','Do kogo?',R({hint:'Firma, grupa albo kod klientki - bez nazwisk.',ph:'np. Studio paznokci Limanowa'})))+f('result','Co z tego wyszło?',R({area:'short-text',ph:'np. Zgodziły się polecać nas klientkom, wyślę im ulotki.'}));
+  if (type==='post') return f('link','Link do posta lub filmu na Instagramie',R({ph:'https://www.instagram.com/p/...'}))+grid(f('service','Jaki zabieg?',R({ph:'np. Opalanie natryskowe'})),f('cta','Jak można się zapisać?',R({ph:'np. Wiadomość na Instagramie'})),f('format','Format',R({options:{ordinary:'Zwykły post',visual:'Film lub przed i po'}})));
+  if ((type==='story'||type==='photo') && meta.upload && !d.link) return '<label class="field req"><span>'+(type==='story'?'Wybierz relację (film lub zdjęcie)':'Wybierz zdjęcia')+'</span><input type="file" name="files" accept="image/*,video/*" multiple required></label><small>Możesz zaznaczyć kilka plików naraz. Każdy trafi do folderu „Relacje i zdjęcia” na Dysku Krystiana i zapisze się jako osobny wpis. Do 30 MB na plik.</small>'+
+    '<details class="compact"><summary>Plik jest większy albo masz go już na Dysku?</summary><p class="muted">Wrzuć plik do folderu i wklej tu link. Link z Twojego Dysku też zadziała, strona skopiuje plik do folderu Krystiana.</p><div class="actions"><a class="button subtle" href="'+mediaFolder+'" target="_blank" rel="noopener noreferrer">Otwórz folder „Relacje i zdjęcia”</a></div>'+f('link','Link do pliku na Dysku',{ph:'https://drive.google.com/file/d/...'})+'</details>'+f('title','Co jest na materiale?',{ph:'np. Laminacja brwi - efekt po zabiegu (opcjonalnie)'});
+  if (type==='story'||type==='photo') return '<p class="muted">Wrzuć '+(type==='story'?'relację':'zdjęcie')+' do folderu i wklej link do pliku. Dodaj osobny wpis dla każdego materiału.</p><div class="actions"><a class="button subtle" href="'+mediaFolder+'" target="_blank" rel="noopener noreferrer">Otwórz folder „Relacje i zdjęcia”</a></div>'+f('link','Link do pliku na Dysku',R({ph:'https://drive.google.com/file/d/...'}))+f('title','Co jest na materiale?',{ph:'opcjonalnie'});
+  return grid(f('code','Kod klientki',R({hint:'Bez imienia, nazwiska i telefonu.',ph:'np. K07'})),f('service','Jaki zabieg?',R({ph:'np. Lifting rzęs'})),f('source','Skąd o mnie wie?',R({ph:'np. Polecenie od K03'})))+
+    f('eligible','Pierwsza wizyta w Twinspired, opłacona i wykonana przeze mnie?',R({options:{yes:'Tak',no:'Nie'}}));
 }
 function openEntry(type,id) {
   const prior = id ? state.entries[id] : null;
@@ -267,7 +317,7 @@ function openEntry(type,id) {
       const d=formData(form);
       const files=[...(form.elements.files?.files||[])];
       if ((type==='story'||type==='photo') && files.length && !id) {
-        if (files.some(file=>file.size>45*1024*1024)) { msg(form,'Jeden z plików ma ponad 45 MB. Wrzuć go przez folder na Dysku i wklej link.',true); return; }
+        if (files.some(file=>file.size>30*1024*1024)) { msg(form,'Jeden z plików ma ponad 30 MB. Otwórz „Plik jest większy…”, wrzuć go do folderu i wklej link.',true); return; }
         const sendButton=form.querySelector('[type=submit]'); sendButton.disabled=true;
         try {
           const added=[];
@@ -280,6 +330,14 @@ function openEntry(type,id) {
           await save(next); dialog.close(); refreshDayEntries();
         } catch(e) { msg(form,e.message,true); sendButton.disabled=false; }
         return;
+      }
+      if ((type==='story'||type==='photo') && meta.upload && driveId(d.link)) {
+        msg(form,'Sprawdzam plik na Dysku…');
+        try {
+          const r=await gas({op:'adopt',k:meta.k,link:d.link});
+          if (!r.ok) { validate(form,{link:r.status===404?'Krystian nie ma dostępu do tego pliku. Wybierz plik przyciskiem powyżej albo udostępnij go Krystianowi.':r.status===415?'To nie jest zdjęcie ani film.':'Nie udało się sprawdzić pliku.'}); form.querySelector('details')?.setAttribute('open',''); msg(form,'',false); return; }
+          d.link=r.url; form.elements.link.value=r.url;
+        } catch(e) { msg(form,e.message,true); return; }
       }
       const errors=entryErrors(type,d);
       if (errors.link && form.elements.files) form.querySelector('details')?.setAttribute('open','');
@@ -298,7 +356,7 @@ function openEntry(type,id) {
 function dayEntries() {
   const rows=entries(day,day);
   if (!rows.length) return '';
-  return rows.map(([id,e])=>'<div class="line heading"><p>'+escape(entryLabel(e))+' '+(e.data.link?anchor(e.data.link,'Otwórz'):'')+'</p>'+
+  return rows.map(([id,e])=>'<div class="line entry"><span class="chip t-'+e.type+'">'+quickLabels[e.type]+'</span><p>'+escape(entryLabel(e))+' '+(e.data.link?anchor(e.data.link,'Otwórz'):'')+'</p>'+
     (state.weeks[weekFor(day)]?.submitted?'':button('Edytuj','data-entry="'+escape(id)+'" aria-label="Edytuj '+escape(entryLabel(e))+'"'))+'</div>').join('');
 }
 function refreshDayEntries() {
@@ -309,20 +367,29 @@ function refreshDayEntries() {
   const box=app.querySelector('#week-box');
   if(box) box.innerHTML=weekBox();
 }
-// Lista „co jeszcze brakuje” w tygodniu wybranego dnia. Po końcu tygodnia braki są na czerwono.
+// Panel „Ten tydzień”: paski postępu i baner raportu. Zielone = zrobione, czerwone = brak po końcu tygodnia.
+function dueWeek() {
+  const cur=weekFor(today), prev=weekFor(plus(week(cur).start,-1));
+  return prev!==cur&&!state.weeks[prev]?.submitted&&today<=week(prev).late ? prev : cur;
+}
 function weekBox() {
-  const row=week(weekFor(day));
-  if(row.i===-1) return '<h2>Tydzień startowy</h2><p class="muted">Liczą się godziny i nowe klientki.</p>';
-  const e=weekEvidence(row), report=state.weeks[row.key], over=today>row.end;
-  const item=(ok,text)=>'<li class="'+(ok?'good':over?'missing':'')+'">'+(ok?'✓ ':'○ ')+text+'</li>';
-  return '<h2>Ten tydzień · '+dateLabel(row.start,row.end)+'</h2><ul class="checks">'+
-    item(e.actions>=5&&e.newActions>=2,'Działania dla klientek '+e.actions+'/5, w tym nowe propozycje lub polecenia '+e.newActions+'/2')+
-    item(e.posts>=2&&e.visual,'Posty '+e.posts+'/2'+(e.visual?'':', jeden jako film lub przed i po'))+
-    item(e.stories>=4,'Relacje w '+e.stories+'/4 dniach')+
-    item(!!report?.submitted,report?.submitted?'Raport tygodnia oddany':'Raport tygodnia do '+short(row.due)+', godz. 12:00')+
-    '</ul>';
+  const row=week(weekFor(day)), due=dueWeek(), dueRow=week(due);
+  let banner='';
+  if(due!==weekFor(today)) banner='<div class="banner todo"><span>Raport za '+dateLabel(dueRow.start,dueRow.end)+' czeka. Oddaj do '+short(dueRow.due)+', godz. 12:00.</span>'+button('Przejdź do raportu','data-goto-report')+'</div>';
+  else if(state.weeks[dueRow.key]?.submitted) banner='<div class="banner done">✓ Raport za ten tydzień oddany.</div>';
+  else if(today===dueRow.end) banner='<div class="banner warn"><span>Dziś koniec tygodnia. Raport oddaj do jutra, godz. 12:00.</span>'+button('Przejdź do raportu','data-goto-report')+'</div>';
+  if(row.i===-1) return '<h2>Tydzień startowy</h2><p class="muted">W tym tygodniu liczą się godziny i nowe klientki.</p>'+banner;
+  const e=weekEvidence(row), over=today>row.end;
+  const meter=(label,have,need,ok,extra='')=>'<div class="meter '+(ok?'done':over?'todo':'')+'"><div class="meter-top"><span>'+label+'</span><strong>'+(ok?'✓ ':'')+have+' / '+need+'</strong></div><div class="bar"><i style="width:'+Math.min(100,Math.round(have/need*100))+'%"></i></div>'+(extra?'<small>'+extra+'</small>':'')+'</div>';
+  return '<div class="heading"><h2>Ten tydzień</h2><span class="muted">'+dateLabel(row.start,row.end)+'</span></div>'+
+    '<p class="muted compact">Cele do premii. Przybywa samo, gdy dodajesz wpisy przyciskami.</p><div class="meters">'+
+    meter('Działania dla klientek (150 zł)',e.actions,5,e.actions>=5&&e.newActions>=2,'W tym nowe propozycje lub prośby o polecenie: '+e.newActions+' / 2')+
+    meter('Posty na Instagramie (50 zł razem z relacjami)',e.posts,2,e.posts>=2&&e.visual,e.visual?'Jest film lub przed i po ✓':'Jeden post musi być filmem albo przed i po')+
+    meter('Dni z relacją',e.stories,4,e.stories>=4)+
+    '</div>'+banner;
 }
 const quickLabels = {time:'Czas pracy',story:'Relacja',photo:'Zdjęcie',post:'Post',action:'Działanie',client:'Nowa klientka'};
+const quickHints = {time:'ile czasu i na co',story:'film lub zdjęcie z relacji',photo:'efekt zabiegu, salon',post:'link z Instagrama',action:'napisałam do firmy, prośba o polecenie',client:'pierwsza płatna wizyta'};
 function weekEvidence(row) {
   const rows=entries(row.start,row.end);
   const actions=new Map(), posts=new Map(), stories=new Set(), storyDays=new Set();
@@ -351,14 +418,24 @@ function weekProgress(row) {
   return 'Działania '+e.actions+'/5 · posty '+e.posts+'/2 · relacje '+e.stories+'/4 dni';
 }
 const counts = {inquiries:'Zapytania',bookings:'Zapisy',visits:'Płatne wizyty',newClients:'Nowe klientki',adSpend:'Wydatki na reklamy (zł)',revenue:'Wpływy z wizyt (zł)',materials:'Koszt materiałów (zł)'};
+const countHints = {inquiries:'Ile osób zapytało o zabieg (Instagram, telefon, WhatsApp).',bookings:'Ile osób umówiło termin.',visits:'Ile wizyt się odbyło i zostało opłaconych.',newClients:'Ile osób przyszło pierwszy raz.',adSpend:'Kwota z panelu Meta za ten tydzień.',revenue:'Ile zapłaciły klientki za wizyty.',materials:'Ile wydałaś na produkty do zabiegów.'};
+const countExamples = {inquiries:'np. 6',bookings:'np. 3',visits:'np. 2',newClients:'np. 1',adSpend:'np. 0',revenue:'np. 260',materials:'np. 35,50'};
+function reportSummary(d) {
+  const n=k=>numeric(d[k]);
+  const conv=n('inquiries')>0&&Number.isFinite(n('bookings'))?Math.round(n('bookings')/n('inquiries')*100)+'%':'-';
+  const net=[n('revenue'),n('materials'),n('adSpend')].every(Number.isFinite)?suffix.format(n('revenue')-n('materials')-n('adSpend')):'-';
+  return '<div><small>Z zapytań do zapisów</small><strong>'+conv+'</strong></div><div><small>Wynik tygodnia (wpływy − materiały − reklama)</small><strong>'+net+'</strong></div>';
+}
 function reportContent(row) {
   const d=state.weeks[row.key]||{};
   const lock=d.submitted;
-  return '<p class="muted">Raport do '+short(row.due)+' do 12:00 · '+(d.submitted?'Oddany '+new Date(d.submitted).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'}):'Szkic')+'</p>'+
-  '<p id="week-progress" class="compact">'+weekProgress(row)+'</p><form id="week-form" novalidate><fieldset '+(lock?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0"><div class="group">'+Object.entries(counts).map(([k,l])=>field(k,l,d[k],{type:['adSpend','revenue','materials'].includes(k)?'decimal':'count'})).join('')+'</div>'+
-  '<div id="reply">'+field('reply','Czy na wszystkie zapytania odpowiedziałam na czas, podając cenę i termin?',d.reply,{options:{yes:'Tak',no:'Nie'},hint:'Tego samego lub następnego dnia, z pominięciem niedziel i świąt.'})+'</div>'+
-  field('block','Co mnie zatrzymało?',d.block,{area:'short-text',hint:'Jeśli nic, wpisz „Nic”.'})+
-  field('next','3 najważniejsze rzeczy na następny tydzień',d.next,{area:'short-text',hint:'Każdą rzecz zapisz w osobnej linii.'})+
+  const status=lock?'<span class="chip done">✓ Oddany '+new Date(d.submitted).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'})+'</span>':today>=row.end?'<span class="chip todo">Do oddania do '+short(row.due)+', 12:00</span>':'<span class="chip warn">Szkic · oddasz w niedzielę lub poniedziałek</span>';
+  return '<p class="compact">'+status+'</p><p class="muted compact">Wpisz liczby za cały tydzień '+dateLabel(row.start,row.end)+'. Jeśli czegoś nie było, wpisz 0. Zero to też odpowiedź.</p>'+
+  '<p id="week-progress" class="compact muted">'+weekProgress(row)+'</p><form id="week-form" novalidate><fieldset '+(lock?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0"><div class="group">'+Object.entries(counts).map(([k,l])=>field(k,l,d[k],{type:['adSpend','revenue','materials'].includes(k)?'decimal':'count',req:true,hint:countHints[k],ph:countExamples[k]})).join('')+'</div>'+
+  '<div class="summary-box" id="report-summary">'+reportSummary(d)+'</div>'+
+  '<div id="reply">'+field('reply','Czy na wszystkie zapytania odpowiedziałam na czas, podając cenę i termin?',d.reply,{options:{yes:'Tak',no:'Nie'},req:true,hint:'Tego samego lub następnego dnia, bez niedziel i świąt.'})+'</div>'+
+  field('block','Co mnie zatrzymało?',d.block,{area:'short-text',req:true,hint:'Jeśli nic, wpisz „Nic”.',ph:'np. Dwie klientki odwołały wizytę w ostatniej chwili.'})+
+  field('next','3 najważniejsze rzeczy na następny tydzień',d.next,{area:'short-text',req:true,hint:'Każdą w osobnej linii.',ph:'np.\nPost przed i po z laminacji\nNapisać do 5 salonów\nRelacje w 4 dni'})+
   '</fieldset><div class="actions">'+(lock?'':button('Zapisz szkic','data-draft')+submit('Oddaj raport'))+'</div>'+note()+'</form>'+
   (session?'':'<p class="muted compact">Po oddaniu pobierz dane i umieść je w '+anchor(reportFolder,'folderze raportów')+', żeby Krystian mógł je wczytać.</p>');
 }
@@ -380,6 +457,7 @@ function bindReport(row) {
   const change=()=>{reply.hidden=!(numeric(form.elements.inquiries.value)>0);form.elements.reply.disabled=reply.hidden||lock;};
   change();
   form.elements.inquiries.oninput=change;
+  form.addEventListener('input',()=>{const box=app.querySelector('#report-summary'); if(box) box.innerHTML=reportSummary(formData(form)); change();});
   const store=async(final)=>{
     const d=formData(form);
     if(final&&today<row.end) {msg(form,'Raport możesz oddać w ostatnim dniu tygodnia lub później.',true);return;}
@@ -506,16 +584,19 @@ function bindFiles() {
 function renderDay() {
   const d=state.days[day]||{}, row=week(activeWeek), p=period(row.p), locked=state.weeks[weekFor(day)]?.submitted;
   const weekChoices=Object.fromEntries((row.p===0?[-1,0,1,2,3]:[0,1,2,3]).map(i=>{const w=week(row.p+':'+i);return [w.key,(i===-1?'Start':'Tydzień '+(i+1))+' · '+dateLabel(w.start,w.end)];}));
-  app.innerHTML='<div class="heading"><h1>Mój dzień</h1>'+field('day','Data',day,{type:'date',min:launch,max:today})+'</div>'+
-    '<section class="panel" aria-label="Notatka z dnia"><form id="day-form" novalidate>'+
-    '<fieldset '+(locked?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0">'+
-    field('note','Co zrobiłam?',d.note,{area:'wide-text'})+field('effect','Efekt, linki lub uwagi',d.effect,{area:'short-text'})+'</fieldset>'+
-    '<div class="actions">'+(locked?'<p class="muted">Raport za ten tydzień jest oddany.</p>':submit('Zapisz dzień'))+'</div>'+note()+'</form>'+
-    (locked?'':'<div class="line"><p><strong>Dodaj do tego dnia</strong></p><div class="quick">'+Object.entries(quickLabels).map(([t,l])=>button('+ '+l,'data-add="'+t+'"')).join('')+'</div></div>')+
-    '<div id="day-entries">'+dayEntries()+'</div></section>'+
+  const saved=has(d.note), reportOpen=activeWeek!==weekFor(today)||today===week(weekFor(today)).end;
+  const reportChip=state.weeks[row.key]?.submitted?'<span class="chip done">✓ oddany</span>':'<span class="chip '+(today>=row.end?'todo':'warn')+'">'+(today>=row.end?'do oddania':'szkic')+'</span>';
+  app.innerHTML='<div class="heading"><div><h1>Mój dzień</h1><p class="muted">'+(saved?'<span class="chip done">✓ dzień zapisany</span>':'<span class="chip todo">dzień jeszcze niezapisany</span>')+'</p></div>'+field('day','Data',day,{type:'date',min:launch,max:today})+'</div>'+
     '<section class="panel" id="week-box">'+weekBox()+'</section>'+
-    '<details id="week-panel" class="panel"><summary>Raport tygodnia'+(state.weeks[row.key]?.submitted?' · oddany':'')+'</summary><div class="group">'+field('period','Okres',String(p.n),{options:periodOptions()})+field('week','Tydzień',row.key,{options:weekChoices})+'</div>'+reportContent(row)+'</details>'+
-    '<details id="goal-panel" class="panel"><summary>Reklama i akcja promocyjna</summary><div id="goals">'+goalButtons(p)+'</div></details>'+
+    '<section class="panel" aria-label="Notatka z dnia"><div class="step"><b>1</b><div><h2>Co dziś zrobiłam</h2><p class="muted">Wystarczy lista w punktach, 1-2 minuty.</p></div></div><form id="day-form" novalidate>'+
+    '<fieldset '+(locked?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0">'+
+    field('note','Co zrobiłam?',d.note,{area:'wide-text',req:true,ph:'np.\n- 2 klientki: laminacja brwi, opalanie\n- odpisałam na 3 wiadomości z Instagrama\n- napisałam do studia paznokci o poleceniach'})+
+    field('effect','Efekt, linki lub uwagi',d.effect,{area:'short-text',hint:'Nieobowiązkowe.',ph:'np. 1 zapis na środę, studio odpisze w piątek'})+'</fieldset>'+
+    '<div class="actions">'+(locked?'<p class="muted">Raport za ten tydzień jest oddany, wpisów nie można już zmieniać.</p>':submit('Zapisz dzień'))+'</div>'+note()+'</form>'+
+    (locked?'':'<div class="line"><div class="step"><b>2</b><div><h2>Dodaj, co się wydarzyło</h2><p class="muted">Każdy przycisk to jeden wpis. Z nich liczą się godziny i premie.</p></div></div><div class="quick">'+Object.entries(quickLabels).map(([t,l])=>button('<span class="chip t-'+t+'">+ '+l+'</span><small>'+quickHints[t]+'</small>','data-add="'+t+'"')).join('')+'</div></div>')+
+    '<div id="day-entries">'+dayEntries()+'</div></section>'+
+    '<details id="week-panel" class="panel numbers"'+(reportOpen?' open':'')+'><summary><h2>3 · Liczby dla Krystiana</h2> '+reportChip+'<small>Raport tygodnia: w poniedziałek do 12:00.</small></summary><details class="compact"><summary class="muted">Inny tydzień</summary><div class="group">'+field('period','Okres',String(p.n),{options:periodOptions()})+field('week','Tydzień',row.key,{options:weekChoices})+'</div></details>'+reportContent(row)+'</details>'+
+    '<details id="goal-panel" class="panel"><summary>Reklama i akcja promocyjna <span class="chip opt">gdy prowadzisz reklamę</span></summary><div id="goals">'+goalButtons(p)+'</div></details>'+
     (session?'':fileOptions());
   const form=app.querySelector('#day-form');
   const dayInput=app.querySelector('[name=day]');
@@ -536,13 +617,14 @@ function renderDay() {
   choices.querySelector('[name=period]').onchange=(e)=>{if(e.target.value!=='')changeWeek(e.target.value+':0');};
   choices.querySelector('[name=week]').onchange=(e)=>{if(e.target.value)changeWeek(e.target.value);};
   app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>openEntry(b.dataset.add));
+  app.querySelectorAll('[data-goto-report]').forEach(b=>b.onclick=()=>{ if(activeWeek!==dueWeek()){activeWeek=dueWeek();render();} const panel=app.querySelector('#week-panel'); panel.open=true; panel.scrollIntoView({behavior:'smooth'}); });
   if(!locked) {
     form.onsubmit=async(e)=>{
       e.preventDefault();
       const values=formData(form);
       if(!validate(form,{...(has(values.note)?{}:{note:'Wpisz, co dziś robiłaś.'})})) return;
       const next=structuredClone(state);next.days[day]=values;
-      try{await save(next);dirty=false;msg(form,'Dzień zapisany.');}catch(error){msg(form,error.message,true);}
+      try{await save(next);dirty=false;msg(form,'Dzień zapisany.');const chip=app.querySelector('h1+p .chip');if(chip){chip.className='chip done';chip.textContent='✓ dzień zapisany';}}catch(error){msg(form,error.message,true);}
     };
   }
   refreshDayEntries();bindReport(row);bindGoals(p);bindFiles();
@@ -690,14 +772,53 @@ function renderReview() {
   });
   bindFiles();
 }
+// Zakładka „Jak wypełniać”: krótka instrukcja z przykładami. Widzi ją Weronika i Krystian.
+function renderGuide() {
+  const ex=(t)=>'<div class="example">'+escape(t)+'</div>';
+  const row=(chip,when,example)=>'<tr><td><span class="chip t-'+chip+'">'+quickLabels[chip]+'</span></td><td>'+when+'</td><td class="muted">'+example+'</td></tr>';
+  app.innerHTML='<h1>Jak wypełniać</h1><p class="muted compact">Wszystko wpisujesz na jednej stronie: „Mój dzień”. Tu są tylko wskazówki i przykłady.</p>'+
+  '<section class="panel"><h2>W skrócie</h2>'+
+    '<div class="step line"><b>1</b><div><strong>Codziennie po pracy, 1-2 minuty</strong><p>W „Co dziś zrobiłam” wpisz listę w punktach i kliknij „Zapisz dzień”.</p></div></div>'+
+    '<div class="step line"><b>2</b><div><strong>Gdy coś zrobisz, dodaj wpis przyciskiem</strong><p>Czas pracy, relacja, zdjęcie, post, działanie, nowa klientka. Paski „Ten tydzień” rosną same.</p></div></div>'+
+    '<div class="step line"><b>3</b><div><strong>W niedzielę lub w poniedziałek do 12:00 oddaj raport</strong><p>7 liczb za tydzień i 2 krótkie pytania. Jeśli czegoś nie było, wpisz 0.</p></div></div></section>'+
+  '<section class="panel"><h2>Co znaczą kolory</h2><div class="legend"><span class="chip todo">do wpisania</span><span class="chip done">✓ wpisane / zrobione</span><span class="chip warn">szkic / zbliża się termin</span><span class="chip opt">nieobowiązkowe</span></div>'+
+    '<p class="compact">Pole z czerwonym paskiem z lewej trzeba uzupełnić. Gdy jest zielony, pole jest gotowe. Złota ramka oznacza liczby, na które czeka Krystian.</p></section>'+
+  '<section class="panel"><h2>Przykład dobrego dnia</h2><p class="compact"><strong>Co zrobiłam?</strong></p>'+ex('- 2 klientki: laminacja brwi (K07), opalanie (K02)\n- odpisałam na 3 wiadomości z Instagrama, podałam cenę i wolny termin\n- napisałam do studia paznokci w Limanowej o wzajemnym polecaniu\n- nagrałam relację z efektu laminacji')+
+    '<p class="compact"><strong>Efekt, linki lub uwagi</strong></p>'+ex('1 osoba zapisała się na środę. Studio odpisze w piątek.')+
+    '<p class="compact">Potem przyciskami: <span class="chip t-time">Czas pracy</span> „Pozyskiwanie klientek, 1h”, <span class="chip t-action">Działanie</span> „Nowa propozycja współpracy, Studio paznokci”, <span class="chip t-story">Relacja</span> z plikiem z telefonu.</p></section>'+
+  '<section class="panel guide"><h2>Który przycisk kiedy</h2><table><thead><tr><th>Przycisk</th><th>Kiedy</th><th>Przykład</th></tr></thead><tbody>'+
+    row('time','Pracowałaś nad pozyskaniem klientek, grafiką, nauką albo innym rozwojem. Czas wpisz po ludzku.','„1,5h”, „45 min”, „2h”')+
+    row('action','Napisałaś do firmy lub grupy, poprosiłaś o polecenie albo opinię, odezwałaś się do dawnej klientki.','„Prośba o polecenie, K03 - obiecała polecić siostrze”')+
+    row('post','Wrzuciłaś post albo film na Instagram. Wklej link do tego posta.','„instagram.com/p/…, opalanie, zapis przez wiadomość”')+
+    row('story','Dodałaś relację. Wybierz plik z telefonu albo komputera.','„relacja z efektu laminacji”')+
+    row('photo','Masz zdjęcie efektu zabiegu, salonu albo materiałów.','„brwi po regulacji”')+
+    row('client','Nowa klientka była pierwszy raz, zapłaciła i zrobiłaś jej zabieg. Wpisz kod zamiast nazwiska.','„K08, lifting rzęs, polecenie od K03”')+
+  '</tbody></table></section>'+
+  '<section class="panel guide"><h2>Raport tygodnia - co wpisać</h2><table><thead><tr><th>Liczba</th><th>Co to jest</th><th>Przykład</th></tr></thead><tbody>'+
+    Object.entries(counts).map(([k,l])=>'<tr><td><strong>'+l+'</strong></td><td>'+countHints[k]+'</td><td class="muted">'+countExamples[k].replace('np. ','')+'</td></tr>').join('')+
+    '</tbody></table><p class="compact">Do tego dwa pytania: „Co mnie zatrzymało?” (jeśli nic, wpisz „Nic”) i 3 rzeczy na następny tydzień, każda w osobnej linii.</p>'+
+    '<p class="compact">Strona sama policzy, ile zapytań zamieniło się w zapisy i jaki był wynik tygodnia po kosztach materiałów i reklamy.</p></section>'+
+  '<section class="panel"><h2>Za co są pieniądze</h2><ul class="checks">'+
+    '<li><strong>Godziny:</strong> 36,40 zł za godzinę, najwyżej 2000 zł za 4 tygodnie. Grafiki, nauka i inne prace liczą się najwyżej do liczby godzin pozyskiwania klientek.</li>'+
+    '<li><strong>Pozyskiwanie, 150 zł/tydzień:</strong> 5 działań do różnych osób lub firm, w tym 2 nowe propozycje albo prośby o polecenie, i odpowiedzi na zapytania na czas, z ceną i terminem.</li>'+
+    '<li><strong>Instagram, 50 zł/tydzień:</strong> 2 posty (jeden jako film lub przed i po) i relacje w 4 różnych dniach.</li>'+
+    '<li><strong>Nowa klientka, 100 zł:</strong> po jej pierwszej płatnej wizycie wykonanej przez Ciebie. Ten sam kod liczy się raz.</li>'+
+    '<li><strong>Reklama i akcja:</strong> 200 zł za start reklamy, 200 zł za poprawkę, 300 zł za akcję promocyjną. Wpisujesz je w „Reklama i akcja promocyjna”.</li>'+
+    '<li class="missing"><strong>Termin:</strong> raport do poniedziałku 12:00. Jeśli spóźnisz się ponad 48 godzin, premie z tego tygodnia przepadają. Godziny dalej się liczą.</li>'+
+  '</ul><p class="muted compact">Szczegóły są w umowie. Krystian zatwierdza wypłatę u siebie.</p></section>'+
+  '<section class="panel"><h2>Zdjęcia i filmy</h2><p>Najprościej: <span class="chip t-story">+ Relacja</span> albo <span class="chip t-photo">+ Zdjęcie</span>, potem „Wybierz plik”. Możesz zaznaczyć kilka plików naraz.</p>'+
+    '<p class="compact">Pliki trafiają do prywatnego folderu „Relacje i zdjęcia” na Dysku Krystiana. Widzicie je tylko Ty i Krystian, nie są publiczne w internecie.</p>'+
+    '<p class="compact">Plik ponad 30 MB albo plik, który masz już na Dysku: wrzuć go do folderu i wklej link. Link z Twojego Dysku też zadziała, strona skopiuje plik do folderu Krystiana.</p></section>'+
+  '<section class="panel"><h2>Kody klientek</h2><p>Zamiast imienia i nazwiska używaj stałego kodu, np. K01, K02. Ta sama klientka ma zawsze ten sam kod.</p></section>';
+}
 function render() {
   document.querySelectorAll('[data-view]').forEach(b=>{
     b.hidden=session&&((role==='writer'&&b.dataset.view==='review')||(role==='reviewer'&&b.dataset.view==='day'));
     if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
-    b.onclick=()=>{view=b.dataset.view;render();};
+    b.onclick=()=>{view=b.dataset.view;render();window.scrollTo(0,0);};
   });
   app.dataset.dirty='';
-  if(view==='review') renderReview(); else renderDay();
+  if(view==='review') renderReview(); else if(view==='guide') renderGuide(); else renderDay();
 }
 // Odświeżanie w tle: co 45 s pobiera nowe wpisy, ale nie przerywa pisania ani otwartego okienka.
 function busy() {
@@ -739,6 +860,7 @@ async function start() {
       const raw=localStorage.getItem(localKey);
       if(raw) state=parseState(JSON.parse(raw));
     }
+    activeWeek=dueWeek(); activePeriod=Number(activeWeek.split(':')[0]);
     app.addEventListener('input',()=>{app.dataset.dirty='1';});
     render();
     startPolling();
