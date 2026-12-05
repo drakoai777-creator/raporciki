@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 </head>
 <body>
 <a class="skip" href="#app">Przejdź do treści</a>
-<header><div class="shell"><div class="brand">Raporciki Weroniki<small>Twinspired Glow &amp; Grace</small></div><nav id="nav" aria-label="Widoki"><button data-view="day" aria-current="page">Mój dzień</button><button data-view="guide">Jak wypełniać</button><button data-view="review">Rozliczenie</button></nav></div></header>
+<header><div class="shell"><div class="brand">Raporciki Weroniki<small>Twinspired Glow &amp; Grace</small></div><nav id="nav" aria-label="Widoki"><button data-view="day" aria-current="page">Mój dzień</button><button data-view="notes">Moje notatki</button><button data-view="guide">Jak wypełniać</button><button data-view="review">Rozliczenie</button></nav></div></header>
 <main id="app" class="shell"><p>Otwieram raporciki…</p></main>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <script>
@@ -809,21 +809,50 @@ function renderGuide() {
   '<section class="panel"><h2>Zdjęcia i filmy</h2><p>Najprościej: <span class="chip t-story">+ Relacja</span> albo <span class="chip t-photo">+ Zdjęcie</span>, potem „Wybierz plik”. Możesz zaznaczyć kilka plików naraz.</p>'+
     '<p class="compact">Pliki trafiają do prywatnego folderu „Relacje i zdjęcia” na Dysku Krystiana. Widzicie je tylko Ty i Krystian, nie są publiczne w internecie.</p>'+
     '<p class="compact">Plik ponad 30 MB albo plik, który masz już na Dysku: wrzuć go do folderu i wklej link. Link z Twojego Dysku też zadziała, strona skopiuje plik do folderu Krystiana.</p></section>'+
+  '<section class="panel"><h2>Moje notatki</h2><p>Zakładka na swobodne notatki, np. z filmików i szkoleń. Pisz jak w notesie, zapisuje się samo po chwili. Przycisk „+ Nowa notatka z dzisiejszą datą” dodaje datę na górze.</p></section>'+
   '<section class="panel"><h2>Kody klientek</h2><p>Zamiast imienia i nazwiska używaj stałego kodu, np. K01, K02. Ta sama klientka ma zawsze ten sam kod.</p></section>';
 }
+// Zakładka „Moje notatki”: jedno pole do swobodnych notatek (np. z filmików). Zapis sam po chwili od pisania,
+// do pliku „Notatki Weroniki.txt” na Dysku. Nie wpływa na rozliczenie.
+let notesTimer=null, notesSaved=null;
+async function renderNotes() {
+  app.innerHTML='<div class="heading"><div><h1>Moje notatki</h1><p class="muted">Twoje miejsce na notatki, np. z filmików i szkoleń. Zapisuje się samo.</p></div></div>'+
+    '<section class="panel"><div class="actions" style="margin-top:0">'+button('+ Nowa notatka z dzisiejszą datą','data-note-date')+'<span id="notes-status" class="chip opt">Wczytuję…</span></div>'+
+    '<label class="field"><textarea id="notes" aria-label="Moje notatki" maxlength="200000" disabled style="min-height:60vh" placeholder="np.\n05.12 - film o laminacji brwi\n- trzymać 8 min przy cienkich włosach\n- zdjęcie przed i po w tym samym świetle"></textarea></label>'+
+    '<p class="muted compact">Krystian może przeczytać te notatki na Dysku. Nie liczą się do raportu ani godzin.</p></section>';
+  const box=app.querySelector('#notes'), status=app.querySelector('#notes-status');
+  const show=(text,cls)=>{status.className='chip '+cls;status.textContent=text;};
+  const store=async()=>{
+    clearTimeout(notesTimer); notesTimer=null;
+    const text=box.value;
+    if(text===notesSaved) return;
+    show('Zapisuję…','warn');
+    try{const r=await gas({op:'notes',k:meta.k,text}); if(!r.ok) throw Error(); notesSaved=text; if(box.value===text) show('✓ Zapisane','done');}
+    catch(e){show('Nie zapisano - sprawdź internet, spróbuję ponownie','todo'); notesTimer=setTimeout(store,10000);}
+  };
+  try{const r=await gas({op:'notes',k:meta.k}); if(!r.ok) throw Error(); if(!app.contains(box)) return; box.value=r.text; notesSaved=r.text; box.disabled=false; show('✓ Zapisane','done');}
+  catch(e){show('Nie udało się wczytać notatek - odśwież stronę','todo'); return;}
+  box.oninput=()=>{show('Piszesz…','warn'); clearTimeout(notesTimer); notesTimer=setTimeout(store,1500);};
+  box.onblur=store;
+  app.querySelector('[data-note-date]').onclick=()=>{
+    const head=new Date().toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw',day:'2-digit',month:'2-digit',year:'numeric'})+' - \n';
+    box.value=head+'\n'+box.value; box.focus(); box.setSelectionRange(head.length-1,head.length-1); box.oninput();
+  };
+}
+window.addEventListener('beforeunload',e=>{ if(view==='notes'&&notesTimer){ e.preventDefault(); e.returnValue=''; } });
 function render() {
   document.querySelectorAll('[data-view]').forEach(b=>{
-    b.hidden=session&&((role==='writer'&&b.dataset.view==='review')||(role==='reviewer'&&b.dataset.view==='day'));
+    b.hidden=(b.dataset.view==='notes'&&!(session&&role==='writer'&&['gas','api'].includes(backend)))||(session&&((role==='writer'&&b.dataset.view==='review')||(role==='reviewer'&&b.dataset.view==='day')));
     if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     b.onclick=()=>{view=b.dataset.view;render();window.scrollTo(0,0);};
   });
   app.dataset.dirty='';
-  if(view==='review') renderReview(); else if(view==='guide') renderGuide(); else renderDay();
+  if(view==='review') renderReview(); else if(view==='guide') renderGuide(); else if(view==='notes') renderNotes(); else renderDay();
 }
 // Odświeżanie w tle: co 45 s pobiera nowe wpisy, ale nie przerywa pisania ani otwartego okienka.
 function busy() {
   const a=document.activeElement;
-  return dialog.open || app.dataset.dirty==='1' || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id!=='writer-link');
+  return dialog.open || view==='notes' || app.dataset.dirty==='1' || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id!=='writer-link');
 }
 function startPolling() {
   if(!session) return;
