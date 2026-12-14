@@ -131,7 +131,7 @@ const duration = (value) => {
   return h ? Math.round(Number(h[1])*60+Number(h[2]||0)) : NaN;
 };
 const numeric = (value) => /^(?:\d+(?:[.,]\d{1,2})?)$/.test(String(value ?? '').trim()) ? Number(String(value).replace(',','.')) : NaN;
-const blank = () => ({days:{},entries:{},weeks:{},goals:{},review:{}});
+const blank = () => ({days:{},entries:{},weeks:{},goals:{},review:{},comments:{}});
 const sectionLabels = {time:'Czas pracy',action:'Działanie dla klientek',post:'Post na Instagramie',story:'Relacja',photo:'Zdjęcie',client:'Pierwsza płatna wizyta'};
 const timeKinds = {acquisition:'Pozyskiwanie klientek',content:'Grafika lub post',learning:'Nauka',other:'Inne prace nad rozwojem'};
 const actionKinds = {proposal:'Nowa propozycja współpracy',referral:'Prośba o polecenie',opinion:'Prośba o opinię',followup:'Ponowny kontakt',offer:'Oferta w lokalnej grupie',return:'Kontakt z dawną klientką'};
@@ -143,6 +143,8 @@ function parseState(raw) {
   if (Object.entries(raw.days).some(([d,val])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||![val.note,val.effect].every(v=>v === undefined || typeof v === 'string')) ||
     Object.values(raw.entries).some(e=>!types.includes(e.type)||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!isMap(e.data)||Object.values(e.data).some(v=>typeof v!=='string')) ||
     Object.keys(raw.weeks).some(k=>!/^\d+:(?:-1|[0-3])$/.test(k)) || Object.keys(raw.goals).some(k=>!/^\d+:(?:ad1|ad2|promo)$/.test(k))) throw Error('Plik zawiera wpisy, których nie da się odczytać.');
+  // Komentarze Krystiana do tygodni (od 14.12.2026). Starsze dane ich nie mają.
+  if (!isMap(raw.comments) || Object.entries(raw.comments).some(([k,c])=>!/^\d+:(?:-1|[0-3])$/.test(k)||!isMap(c)||typeof c.text!=='string')) raw.comments = {};
   return raw;
 }
 let state = blank(), view = 'day', day = today, activeWeek = weekFor(today), activePeriod = Number(activeWeek.split(':')[0]), role = 'local', rev = 0, session = false;
@@ -581,13 +583,21 @@ function bindFiles() {
     }catch(e){msg(section,e.message,true);}finally{input.value='';}
   };
 }
+// Komentarze Krystiana do tygodni: najnowszy na wierzchu, starsze pod spodem.
+function fromKrystian() {
+  const list=Object.entries(state.comments||{}).filter(([,c])=>has(c.text)).sort(([a],[b])=>{const x=week(a).start,y=week(b).start;return x<y?1:x>y?-1:0;});
+  if(!list.length) return '';
+  const item=([key,c])=>{const w=week(key);return '<div class="line"><p><strong>'+(w.i===-1?'Tydzień startowy':'Tydzień')+' '+dateLabel(w.start,w.end)+'</strong></p><p>'+escape(c.text)+'</p></div>';};
+  return '<section class="panel numbers" aria-label="Komentarze Krystiana"><h2>Od Krystiana</h2>'+item(list[0])+
+    (list.length>1?'<details class="compact"><summary class="muted">Wcześniejsze komentarze ('+(list.length-1)+')</summary>'+list.slice(1).map(item).join('')+'</details>':'')+'</section>';
+}
 function renderDay() {
   const d=state.days[day]||{}, row=week(activeWeek), p=period(row.p), locked=state.weeks[weekFor(day)]?.submitted;
   const weekChoices=Object.fromEntries((row.p===0?[-1,0,1,2,3]:[0,1,2,3]).map(i=>{const w=week(row.p+':'+i);return [w.key,(i===-1?'Start':'Tydzień '+(i+1))+' · '+dateLabel(w.start,w.end)];}));
   const saved=has(d.note), reportOpen=activeWeek!==weekFor(today)||today===week(weekFor(today)).end;
   const reportChip=state.weeks[row.key]?.submitted?'<span class="chip done">✓ oddany</span>':'<span class="chip '+(today>=row.end?'todo':'warn')+'">'+(today>=row.end?'do oddania':'szkic')+'</span>';
   app.innerHTML='<div class="heading"><div><h1>Mój dzień</h1><p class="muted">'+(saved?'<span class="chip done">✓ dzień zapisany</span>':'<span class="chip todo">dzień jeszcze niezapisany</span>')+'</p></div>'+field('day','Data',day,{type:'date',min:launch,max:today})+'</div>'+
-    '<section class="panel" id="week-box">'+weekBox()+'</section>'+
+    '<section class="panel" id="week-box">'+weekBox()+'</section>'+fromKrystian()+
     '<section class="panel" aria-label="Notatka z dnia"><div class="step"><b>1</b><div><h2>Co dziś zrobiłam</h2><p class="muted">Wystarczy lista w punktach, 1-2 minuty.</p></div></div><form id="day-form" novalidate>'+
     '<fieldset '+(locked?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0">'+
     field('note','Co zrobiłam?',d.note,{area:'wide-text',req:true,ph:'np.\n- 2 klientki: laminacja brwi, opalanie\n- odpisałam na 3 wiadomości z Instagrama\n- napisałam do studia paznokci o poleceniach'})+
@@ -724,7 +734,10 @@ function renderReview() {
     if(report?.submitted) detail+= '<p class="compact">'+Object.entries(counts).map(([k,l])=>escape(l)+': '+escape(report[k])).join(' · ')+'</p>'+
       (Number(report.inquiries)>0?'<p class="compact">Odpowiedzi z ceną i terminem na czas · '+(report.reply==='yes'?'Tak':'Nie')+'</p>':'')+
       '<div class="line"><p><strong>Co mnie zatrzymało</strong> '+escape(report.block)+'</p><p><strong>Kolejny tydzień</strong>\n'+escape(report.next)+'</p></div>';
-    return '<details class="line"><summary>'+dateLabel(w.start,w.end)+' · '+(report?.submitted?'oddany':report?'szkic':'brak raportu')+'</summary>'+detail+
+    const comment=state.comments[w.key];
+    return '<details class="line" id="week-'+w.key.replace(':','_')+'"><summary>'+dateLabel(w.start,w.end)+' · '+(report?.submitted?'oddany':report?'szkic':'brak raportu')+(comment?' · <span class="chip done">skomentowany</span>':' · <span class="chip todo">bez komentarza</span>')+'</summary>'+
+      '<form class="comment-form" data-comment="'+w.key+'" novalidate>'+field('comment','Komentarz Krystiana',comment?.text||'',{area:'short-text',hint:'Weronika zobaczy go u siebie w „Mój dzień”. Puste pole i „Zapisz” usuwa komentarz.',ph:'np. Super relacje z opiniami. W tym tygodniu brakuje działań, napisz do 2 firm o poleceniach.'})+
+      '<div class="actions">'+submit('Zapisz komentarz')+(comment?.at?'<span class="muted">Zapisany '+new Date(comment.at).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'})+'</span>':'')+'</div>'+note()+'</form>'+detail+
       (report?.submitted?'<div class="actions">'+button('Otwórz do poprawy','data-return="'+w.key+'"')+'</div>':'')+
       days.map(([date,d])=>'<div class="line"><p><strong>'+short(date)+'</strong> '+escape(d.note)+'</p><p>'+escape(d.effect)+'</p></div>').join('')+evidence(list)+'</details>';
   }).join('');
@@ -754,6 +767,13 @@ function renderReview() {
     copy.textContent='Skopiowano';
   };
   app.querySelector('[name=reviewPeriod]').onchange=e=>{if(e.target.value!==''){activePeriod=Number(e.target.value);render();}};
+  app.querySelectorAll('[data-comment]').forEach(form=>form.onsubmit=async(e)=>{
+    e.preventDefault();
+    const key=form.dataset.comment, text=form.elements.comment.value.trim(), next=structuredClone(state);
+    if(text) next.comments[key]={text,at:new Date().toISOString()}; else delete next.comments[key];
+    const b=form.querySelector('button[type=submit]'); b.disabled=true;
+    try{await save(next);render();const box=app.querySelector('#week-'+key.replace(':','_'));if(box){box.open=true;msg(box.querySelector('form'),text?'Komentarz zapisany. Weronika go zobaczy.':'Komentarz usunięty.');}}catch(err){msg(form,err.message,true);b.disabled=false;}
+  });
   app.querySelectorAll('[data-return]').forEach(b=>b.onclick=async()=>{
     if(!confirm('Otworzyć raport do poprawy? Powiązane premie trzeba będzie zatwierdzić ponownie.')) return;
     const next=structuredClone(state), key=b.dataset.return;
