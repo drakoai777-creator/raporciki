@@ -33,7 +33,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .field textarea{resize:vertical;min-height:6rem}.field .wide-text{min-height:9rem}.field .short-text{min-height:5.5rem}
 .field input:focus,.field textarea:focus,.field select:focus{outline:3px solid #C9A96E66;outline-offset:1px}
 .req>span::after{content:"do wpisania";font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--todo);background:var(--todo-bg);border-radius:20px;padding:1px 8px}
-.req:has(:valid)>span::after{content:"✓ wpisane";color:var(--done);background:var(--done-bg)}
+.req:has(.invalid)>span::after{content:"popraw"}
+.req:has(:valid):not(:has(.invalid))>span::after{content:"✓ wpisane";color:var(--done);background:var(--done-bg)}
 .req :is(input,textarea,select):invalid{border-left-color:var(--todo)}.req :is(input,textarea,select):valid{border-left-color:var(--done)}
 .field .invalid{border:2px solid var(--todo)!important;border-left-width:6px!important;background:var(--todo-bg)}
 .missing{color:var(--todo)}.good{color:var(--done)}.message:not(:empty){margin-top:10px;font-weight:600}
@@ -158,12 +159,65 @@ const duration = (value) => {
   const m = raw.match(/^(\d+)(?:\s*min)?$/);
   if (m) return Number(m[1]);
   const h = raw.match(/^(\d+(?:\.\d+)?)\s*h(?:\s*(\d{1,2})\s*(?:min)?)?$/);
-  return h ? Math.round(Number(h[1])*60+Number(h[2]||0)) : NaN;
+  return h && (!h[2]||(!h[1].includes('.')&&Number(h[2])<60)) ? Math.round(Number(h[1])*60+Number(h[2]||0)) : NaN;
 };
 const numeric = (value) => /^(?:\d+(?:[.,]\d{1,2})?)$/.test(String(value ?? '').trim()) ? Number(String(value).replace(',','.')) : NaN;
+function calendarDate(s){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const n=Date.parse(s+'T12:00:00Z');
+  return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;
+}
+const codeKey=s=>norm(s).replace(/[ _-]/g,'').replace(/^k0+(?=\d)/,'k');
+function firstVisits(rows){
+  const first=new Map();
+  for(const e of Object.values(rows)){
+    if(e.type!=='client'||e.data.eligible!=='yes') continue;
+    const k=codeKey(e.data.code);
+    if(!first.has(k)||e.date<first.get(k))first.set(k,e.date);
+  }
+  return first;
+}
+function clientsIn(rows,key){
+  return [...firstVisits(rows).values()].filter(d=>weekFor(d)===key).length;
+}
+function reportIssues(rows,key,d){
+  const errors=reportErrors(d), count=clientsIn(rows,key);
+  if(!errors.newClients&&numeric(d.newClients)!==count)errors.newClients='Z pierwszych wizyt wynika '+count+'. Sprawdź daty i kody klientek w tym tygodniu.';
+  if(!errors.visits&&numeric(d.visits)<Math.max(count,numeric(d.newClients)||0))errors.visits='Płatnych wizyt musi być co najmniej tyle, ile nowych klientek.';
+  return errors;
+}
+function checkEntry(rows,id,e){
+  const {type,date,data:d}=e, errors=entryErrors(type,d);
+  if(!calendarDate(date)||date<launch||date>today)errors.date='Wybierz dzień pracy od 12.11.2026 do dzisiaj.';
+  if(type==='time'){
+    if(!Object.keys(timeKinds).includes(d.kind))errors.kind='Wybierz rodzaj pracy.';
+    if(d.kind==='learning'&&d.used&&(!calendarDate(d.used)||d.used<date||d.used>today||weekFor(d.used)!==weekFor(date)))errors.used='Wybierz dzień od nauki do końca tego tygodnia, najpóźniej dziś. Jeśli jeszcze nie wykorzystałaś wiedzy, zostaw puste.';
+  }
+  if(type==='action'&&!Object.keys(actionKinds).includes(d.kind))errors.kind='Wybierz działanie.';
+  if(type==='post'&&!['ordinary','visual'].includes(d.format))errors.format='Wybierz format.';
+  if(type==='client'&&!['yes','no'].includes(d.eligible))errors.eligible='Wybierz Tak lub Nie.';
+  if(type==='client'&&d.eligible==='yes'){
+    const prior=firstVisits(Object.fromEntries(Object.entries(rows).filter(([k])=>k!==id))).get(codeKey(d.code));
+    if(prior) errors.code='Pierwsza wizyta z tym kodem jest już pod datą '+short(prior)+'. Dla innej osoby wybierz nowy kod.';
+  }
+  let total=duration(d.minutes);
+  for(const [key,v] of Object.entries(rows)){
+    if(key===id)continue;
+    const x=v.data;
+    if(type==='time'&&v.type===type&&date===v.date){
+      total+=duration(x.minutes);
+      if(duration(d.minutes)===duration(x.minutes)&&norm(d.result)===norm(x.result))errors.result='Ten czas i opis już są w tym dniu. Edytuj istniejący wpis.';
+    }
+    if(type==='post'&&v.type===type&&postId(d.link)&&postId(d.link)===postId(x.link))errors.link='Ta publikacja jest już pod datą '+short(v.date)+'.';
+    if(['story','photo'].includes(type)&&['story','photo'].includes(v.type)&&driveId(d.link)&&driveId(d.link)===driveId(x.link))errors.link='Ten plik jest już pod datą '+short(v.date)+'.';
+  }
+  if(type==='time'&&total>1440)errors.minutes='Suma czasu w jednym dniu przekracza 24 godziny.';
+  return errors;
+}
+
 const blank = () => ({days:{},entries:{},weeks:{},goals:{},review:{},comments:{}});
 const sectionLabels = {time:'Czas pracy',action:'Działanie dla klientek',post:'Post lub rolka na Instagramie',story:'Relacja',photo:'Zdjęcie lub film na Dysk',client:'Pierwsza płatna wizyta'};
-const timeKinds = {acquisition:'Pozyskiwanie klientek',content:'Grafika lub post',learning:'Nauka',other:'Inne prace nad rozwojem'};
+const timeKinds = {acquisition:'Pozyskiwanie klientek',content:'Post, rolka, relacja lub grafika',learning:'Nauka',other:'Inne prace nad rozwojem'};
 const actionKinds = {proposal:'Nowa propozycja współpracy',referral:'Prośba o polecenie',opinion:'Prośba o opinię',followup:'Ponowny kontakt',offer:'Oferta w lokalnej grupie',return:'Kontakt z dawną klientką'};
 const types = Object.keys(sectionLabels);
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -238,6 +292,7 @@ async function persist(next) {
       attempt = merge(base,attempt,f); base = f; revision = fresh.rev;
       continue;
     }
+    if (r.json?.error) throw Error(r.json.error);
     if (r.status !== 200) throw Error(r.status === 403 ? 'Tego nie można już zmienić, bo raport za ten tydzień jest oddany. Odśwież stronę.' : 'Zapis się nie udał. Skopiuj wpis i spróbuj ponownie.');
     rev = r.json.rev; state = parseState(r.json.data);
     return;
@@ -270,7 +325,14 @@ function validate(form, errors) {
     if (!control.name) continue;
     const message = errors[control.name] || '';
     control.classList.toggle('invalid',!!message);
-    if (message) control.setAttribute('aria-invalid','true'); else control.removeAttribute('aria-invalid');
+    if (message) {
+      control.setAttribute('aria-invalid','true');
+      control.addEventListener('input',()=>{
+        control.removeAttribute('aria-invalid');
+        control.classList.remove('invalid');
+        if(hint) hint.textContent='';
+      },{once:true});
+    } else control.removeAttribute('aria-invalid');
     const hint = control.closest('.field')?.querySelector('.error');
     if (hint) hint.textContent = message;
   }
@@ -291,17 +353,17 @@ const note = (text='') => '<p class="message" aria-live="polite">'+escape(text)+
 const submit = (text) => '<button class="primary" type="submit">'+text+'</button>';
 const button = (text,attrs) => '<button type="button" '+attrs+'>'+text+'</button>';
 const anchor = (value,label) => url(value) ? '<a href="'+escape(value)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>' : '';
-const entries = (from,to,type) => Object.entries(state.entries).filter(([,e])=>between(e.date,from,to)&&(!type||e.type===type)).sort(([,a],[,b])=>a.date.localeCompare(b.date));
+const entries = (from,to,type) => Object.entries(state.entries).filter(([,e])=>between(e.date,from,to)&&(!type||e.type===type)).sort(([i,a],[j,b])=>a.date.localeCompare(b.date)||i.localeCompare(j));
 const entryLabel = (e) => {
   const d=e.data;
-  return ({time:(timeKinds[d.kind]||'Czas pracy')+(d.minutes?' · '+timeText(duration(d.minutes)):''),action:(actionKinds[d.kind]||'Działanie')+(d.target?' · '+d.target:''),post:d.service||'Post',story:d.title||'Relacja',photo:d.title||'Zdjęcie',client:d.code||'Pierwsza płatna wizyta'})[e.type];
+  return ({time:(timeKinds[d.kind]||'Do podziału, poza wypłatą')+(d.minutes?' · '+timeText(duration(d.minutes)):'')+(d.kind==='learning'&&!d.used?' · bez wdrożenia, poza wypłatą':'')+(d.kind==='content'&&duration(d.minutes)>45?' · płatne do 45 min za materiał':''),action:(actionKinds[d.kind]||'Działanie')+(d.target?' · '+d.target:''),post:d.service||'Post',story:d.title||'Relacja',photo:d.title||'Zdjęcie',client:d.code||'Pierwsza płatna wizyta'})[e.type];
 };
 function entryErrors(type,d) {
   const check = (required) => Object.fromEntries(required.filter(key=>!has(d[key])).map(key=>[key,'Uzupełnij to pole.']));
   if (type==='time') {
-    const error = check(['kind','minutes','result',...(d.kind==='content'?['item']:[]),...(d.kind==='learning'?['used']:[])]);
+    const error = check(['kind','minutes','result',...(d.kind==='content'?['item']:[]),]);
     if (has(d.minutes) && (!Number.isFinite(duration(d.minutes))||duration(d.minutes)<=0||duration(d.minutes)>1440)) error.minutes='Wpisz czas do 24 h, np. 1,5h albo 90 min.';
-    if (d.used && !/^\d{4}-\d{2}-\d{2}$/.test(d.used)) error.used='Wpisz poprawną datę.';
+    if (d.kind==='learning' && d.used && !calendarDate(d.used)) error.used='Wpisz poprawną datę.';
     return error;
   }
   if (type==='action') return check(['kind','target','result']);
@@ -313,15 +375,15 @@ function entryErrors(type,d) {
   }
   if (type==='story'||type==='photo') return driveId(d.link) ? {} : {link:'Wklej link do konkretnego pliku na Dysku Google.'};
   const error = check(['code','service','source','eligible']);
-  if (d.code && !/^[\p{L}\p{N}_-]{1,20}$/u.test(d.code)) error.code='Użyj stałego kodu, np. K01.';
+  if (d.code && !/^k\d{1,8}$/i.test(d.code)) error.code='Podaj K i numer, np. K01. Bez danych osobowych.';
   return error;
 }
 function entryFields(type,d) {
   const f=(n,l,o)=>field(n,l,d[n],o);
   const R=(o={})=>({...o,req:true});
   const grid=(...fields)=>'<div class="group">'+fields.join('')+'</div>';
-  if (type==='time') return grid(f('kind','Rodzaj pracy',R({options:timeKinds})),f('minutes','Czas pracy',R({ph:'np. 90 lub 1,5h',hint:'Sama liczba oznacza minuty. 90 = 1,5 h.'})))+f('result','Co zrobiłam i jaki był efekt?',R({area:'short-text',ph:'np. Napisałam do 3 salonów fryzjerskich o współpracy, 1 odpisał, rozmowa w piątek.'}))+
-    '<div data-kind="content">'+f('item','Która grafika lub post?',R({hint:'Przy tym samym materiale wpisz tę samą nazwę.',ph:'np. Post laminacja brwi - przed i po'}))+'</div><div data-kind="learning">'+f('used','Kiedy wykorzystałam to w praktyce?',R({type:'date',hint:'Nauka liczy się, gdy wykorzystasz ją w tym samym tygodniu.'}))+'</div>';
+  if (type==='time') return '<p class="muted compact">Rozdziel czas. Np. 20 min ustawiania reklamy to pozyskiwanie, 30 min montażu to treści, 15 min kursu to nauka. Pomiń czas zabiegu.</p>'+grid(f('kind','Rodzaj pracy',R({options:timeKinds})),f('minutes','Czas pracy',R({ph:'np. 90 lub 1,5h',hint:'Sama liczba oznacza minuty. 90 = 1,5 h.'})))+f('result','Co zrobiłam i jaki był efekt?',R({area:'short-text',ph:'np. Napisałam do 3 salonów fryzjerskich o współpracy, 1 odpisał, rozmowa w piątek.'}))+
+    '<div data-kind="content">'+f('item','Która grafika lub post?',R({hint:'Przy tym samym materiale wpisz tę samą nazwę.',ph:'np. Post laminacja brwi - przed i po'}))+'</div><div data-kind="learning">'+f('used','Kiedy wykorzystałam to w praktyce?',{type:'date',hint:'Jeszcze nie wykorzystałaś? Zostaw puste. Do wypłaty liczy się tylko zastosowanie w tym samym tygodniu.'})+'</div>';
   if (type==='action') return grid(f('kind','Co zrobiłam?',R({options:actionKinds})),f('target','Do kogo?',R({hint:'Firma, grupa albo kod klientki - bez nazwisk.',ph:'np. Studio paznokci Limanowa'})))+f('result','Co z tego wyszło?',R({area:'short-text',ph:'np. Zgodziły się polecać nas klientkom, wyślę im ulotki.'}));
   if (type==='post') return f('link','Link do posta lub filmu na Instagramie',R({ph:'https://www.instagram.com/p/...'}))+grid(f('service','Jaki zabieg?',R({ph:'np. Opalanie natryskowe'})),f('cta','Jak można się zapisać?',R({ph:'np. Wiadomość na Instagramie'})),f('format','Format',R({options:{ordinary:'Zwykły post',visual:'Film lub przed i po'}})))+
     '<details class="compact"'+(d.facebook||d.media?' open':'')+'><summary>Facebook lub kopia na Dysku · opcjonalne</summary>'+
@@ -382,6 +444,8 @@ function openEntry(type,id) {
     const form=dialog.querySelector('form');
     if (type==='time') {
       if(!id) setupContacts(form);
+      form.elements.used.min=entryDate;
+      form.elements.used.max=[today,week(weekFor(entryDate)).end].sort()[0];
       form.elements.minutes.oninput=()=>{
         const el=form.elements.minutes, n=duration(el.value);
         el.closest('label').querySelector('small').textContent=Number.isFinite(n)?'Zapiszesz '+timeText(n)+(n<10?' · godzinę wpisz jako 1h.':''):'Sama liczba oznacza minuty. 90 = 1,5 h.';
@@ -429,15 +493,17 @@ function openEntry(type,id) {
           d.link=r.url; form.elements.link.value=r.url;
         } catch(e) { msg(form,e.message,true); return; }
       }
-      const errors=entryErrors(type,d);
+      const errors=checkEntry(state.entries,id,{type,date:entryDate,data:d});
+      if(errors.date){msg(form,errors.date,true);return;}
       if(type==='post'&&d.driveLink){
         if(!driveId(d.driveLink)) errors.driveLink='Wklej link do pliku z Dysku Google.';
         if(files.length) errors.driveLink='Wybierz plik lub link. Usuń jeden z nich.';
       }
       const contacts=readContacts(form,d,errors);
-      if(type==='post'&&postId(d.link)&&postId(d.link)!==postId(prior?.data.link)&&Object.entries(state.entries).some(([key,e])=>key!==id&&e.type==='post'&&postId(e.data.link)===postId(d.link))) errors.link='Ta publikacja jest już we wpisach. Możesz edytować ją przy jej dacie.';
+      if(type==='client'&&d.code)d.code=d.code.toUpperCase();
+
       if (errors.link && type!=='post' && form.elements.files) form.querySelector('details')?.setAttribute('open','');
-      if ((type==='story'||type==='photo')&&driveId(d.link)&&Object.entries(state.entries).some(([key,e])=>key!==id&&['story','photo'].includes(e.type)&&driveId(e.data.link)===driveId(d.link))) errors.link='Ten plik jest już w raporcie. Wklej link do innego materiału.';
+
       if (!validate(form,errors)) return;
       const next=structuredClone(state);
       if(type==='post') {
@@ -488,6 +554,7 @@ function refreshDayEntries() {
   app.querySelector('#day-status').innerHTML=dayStatus();
   app.querySelector('#day-entries').innerHTML=dayEntries();
   app.querySelectorAll('[data-entry]').forEach(b=>b.onclick=()=>openEntry(null,b.dataset.entry));
+  syncClients(week(activeWeek));
   const progress=app.querySelector('#week-progress');
   if(progress) progress.innerHTML=weekProgress(week(activeWeek));
   const box=app.querySelector('#week-box');
@@ -565,11 +632,11 @@ function weekProgress(row) {
   return timeText(worked(entries(row.start,row.end)))+' pracy · działania '+e.actions+'/5 · posty '+e.posts+'/2 · relacje '+e.stories+'/4 dni';
 }
 const counts = {inquiries:'Zapytania',bookings:'Zapisy',visits:'Płatne wizyty',newClients:'Nowe klientki',adSpend:'Wydatki na reklamy (zł)',revenue:'Wpływy z wizyt (zł)',materials:'Koszt materiałów (zł)'};
-const countHints = {inquiries:'Ile osób zapytało o zabieg (Instagram, telefon, WhatsApp).',bookings:'Ile osób umówiło termin.',visits:'Ile wizyt się odbyło i zostało opłaconych.',newClients:'Ile osób przyszło pierwszy raz.',adSpend:'Kwota z panelu Meta za ten tydzień.',revenue:'Ile zapłaciły klientki za wizyty.',materials:'Ile wydałaś na produkty do zabiegów.'};
+const countHints = {inquiries:'Ile osób zapytało o zabieg (Instagram, telefon, WhatsApp).',bookings:'Ile osób umówiło termin.',visits:'Ile wizyt się odbyło i zostało opłaconych.',newClients:'Liczone z kodów pierwszych płatnych wizyt. Brakuje osoby? Dodaj wizytę w jej dniu.',adSpend:'Kwota z panelu Meta za ten tydzień.',revenue:'Ile zapłaciły klientki za wizyty.',materials:'Ile wydałaś na produkty do zabiegów.'};
 const countExamples = {inquiries:'np. 6',bookings:'np. 3',visits:'np. 2',newClients:'np. 1',adSpend:'np. 0',revenue:'np. 260',materials:'np. 35,50'};
 function reportSummary(d) {
   const n=k=>numeric(d[k]);
-  const conv=n('inquiries')>0&&Number.isFinite(n('bookings'))?Math.round(n('bookings')/n('inquiries')*100)+'%':'-';
+  const conv=n('inquiries')>0&&n('bookings')<=n('inquiries')&&Number.isFinite(n('bookings'))?Math.round(n('bookings')/n('inquiries')*100)+'%':'-';
   const net=[n('revenue'),n('materials'),n('adSpend')].every(Number.isFinite)?suffix.format(n('revenue')-n('materials')-n('adSpend')):'-';
   return '<div><small>Z zapytań do zapisów</small><strong>'+conv+'</strong></div><div><small>Wynik tygodnia (wpływy − materiały − reklama)</small><strong>'+net+'</strong></div>';
 }
@@ -578,7 +645,7 @@ function reportContent(row) {
   const lock=d.submitted;
   const numberField=([k,l],optional=false)=>field(k,l,d[k],{type:['adSpend','revenue','materials'].includes(k)?'decimal':'count',req:!optional,hint:countHints[k],ph:countExamples[k]});
   const status=lock?'<span class="chip done">✓ Oddany '+new Date(d.submitted).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'})+'</span>':today>=row.end?'<span class="chip todo">'+deadlineText(row)+'</span>':'<span class="chip warn">Szkic · oddasz w niedzielę lub poniedziałek</span>';
-  return '<p class="compact">'+status+'</p>'+(d.firstSubmitted?'<small>Poprawka · liczy się pierwsze oddanie z '+short(warsaw.format(new Date(d.firstSubmitted)))+'.</small>':'')+'<p class="muted compact">Wpisz 5 liczb za tydzień '+dateLabel(row.start,row.end)+'. Jeśli czegoś nie było, wpisz 0. Zero to też odpowiedź.</p>'+
+  return '<p class="compact">'+status+'</p>'+(d.firstSubmitted?'<small>Poprawka · liczy się pierwsze oddanie z '+short(warsaw.format(new Date(d.firstSubmitted)))+'.</small>':'')+'<p class="muted compact">Nowe klientki liczę z wpisów. Uzupełnij resztę za tydzień '+dateLabel(row.start,row.end)+'. Jeśli czegoś nie było, wpisz 0. Zero to też odpowiedź.</p>'+
   '<p id="week-progress" class="compact muted">'+weekProgress(row)+'</p><form id="week-form" novalidate><fieldset '+(lock?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0"><div class="group">'+Object.entries(counts).slice(0,5).map(pair=>numberField(pair)).join('')+'</div>'+
   '<details class="compact" id="costs"'+(has(d.revenue)||has(d.materials)?' open':'')+'><summary>Wpływy i koszt materiałów · opcjonalne</summary><div class="group">'+Object.entries(counts).slice(5).map(pair=>numberField(pair,true)).join('')+'</div></details>'+
   '<div class="summary-box" id="report-summary">'+reportSummary(d)+'</div>'+
@@ -593,8 +660,9 @@ function reportErrors(d) {
   for (const k of Object.keys(counts)) {
     if(['revenue','materials'].includes(k)&&!has(d[k])) continue;
     const n=numeric(d[k]);
-    if (!Number.isFinite(n)||(!['adSpend','revenue','materials'].includes(k)&&!Number.isInteger(n))) errors[k]='Wpisz liczbę. Jeśli nic nie było, wpisz 0.';
+    if (!Number.isFinite(n)||(!['adSpend','revenue','materials'].includes(k)&&!Number.isSafeInteger(n))) errors[k]='Wpisz liczbę. Jeśli nic nie było, wpisz 0.';
   }
+  if (numeric(d.newClients)>numeric(d.visits)) errors.visits='Płatnych wizyt jest mniej niż nowych klientek.';
   if (Number(d.inquiries)>0&&!['yes','no'].includes(d.reply)) errors.reply='Wybierz Tak albo Nie.';
   if (!has(d.block)) errors.block='Napisz, co Cię zatrzymało, lub wpisz „Nic”.';
   if (String(d.next||'').split('\n').filter(has).length!==3) errors.next='Wpisz 3 rzeczy, każdą w osobnej linii.';
@@ -605,13 +673,13 @@ function bindReport(row) {
   const reply=app.querySelector('#reply');
   const lock=!!form.querySelector('fieldset').disabled;
   const change=()=>{reply.hidden=!(numeric(form.elements.inquiries.value)>0);form.elements.reply.disabled=reply.hidden||lock;};
-  change();
+  change(); syncClients(row);
   form.elements.inquiries.oninput=change;
   form.addEventListener('input',()=>{const box=app.querySelector('#report-summary'); if(box) box.innerHTML=reportSummary(formData(form)); change();});
   const store=async(final)=>{
     const d=formData(form);
     if(final&&today<row.end) {msg(form,'Raport możesz oddać w ostatnim dniu tygodnia lub później.',true);return;}
-    if(final&&!validate(form,reportErrors(d))) {msg(form,'Uzupełnij zaznaczone pola.',true);return;}
+    if(final&&!validate(form,reportIssues(state.entries,row.key,d))) {msg(form,'Uzupełnij zaznaczone pola.',true);return;}
     const next=structuredClone(state), prior=state.weeks[row.key];
     if(prior?.firstSubmitted) d.firstSubmitted=prior.firstSubmitted;
     next.weeks[row.key]={...d,submitted:prior?.submitted||(final?new Date().toISOString():null)};
@@ -640,8 +708,8 @@ function goalFields(key,d) {
 function goalErrors(key,d,p) {
   const errors={};
   const missing=(keys)=>keys.forEach(k=>{if(!has(d[k])) errors[k]='Uzupełnij to pole.';});
-  const dates=(keys)=>keys.forEach(k=>{if(d[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(d[k])) errors[k]='Wpisz poprawną datę.';});
-  const numbers=(keys)=>keys.forEach(k=>{const n=numeric(d[k]); if(!Number.isFinite(n)||(!['cost','spend'].includes(k)&&!Number.isInteger(n))) errors[k]='Wpisz liczbę, może być 0.';});
+  const dates=(keys)=>keys.forEach(k=>{if(d[k]&&(!calendarDate(d[k])||d[k]>today)) errors[k]='Podaj rzeczywistą datę, najpóźniej dzisiaj.';});
+  const numbers=(keys)=>keys.forEach(k=>{const n=numeric(d[k]); if(!Number.isFinite(n)||(!['cost','spend'].includes(k)&&!Number.isSafeInteger(n))) errors[k]='Wpisz liczbę, może być 0.';});
   if(key==='promo') {
     missing(['planDate','start','end','plan']); dates(['planDate','start','end']); numbers(['cost','bookings','visits']);
     if(d.planDate&&!between(d.planDate,p.from,plus(p.start,6))) errors.planDate='Plan był wymagany do końca pierwszego tygodnia.';
@@ -653,11 +721,12 @@ function goalErrors(key,d,p) {
     dates(['start','end']);
     if(!driveId(d.link)) errors.link='Wklej link do zrzutu ekranu na Dysku.';
     if(has(d.shift)&&(!Number.isInteger(numeric(d.shift))||Number(d.shift)>90)) errors.shift='Wpisz liczbę dni od 0 do 90.';
-    const deadline=plus(p.start,(key==='ad1'?6:20)+(Number(d.shift)||0));
+    if(key==='ad1'&&!['running','denied'].includes(d.mode)) errors.mode='Wybierz decyzję.';
+    const deadline=plus(p.start,(key==='ad1'?6:20)+(errors.shift?0:Number(d.shift)||0));
     if(d.start&&!between(d.start,p.from,deadline)) errors.start='Termin startu to '+short(deadline)+'.';
     if(!(key==='ad1'&&d.mode==='denied')) {
       numbers(['spend','messages','bookings','visits']);
-      if(!d.end||(d.start&&d.end<plus(d.start,6))) errors.end='Potrzeba co najmniej 7 dni emisji, licząc dzień startu.';
+      if(!d.end||(calendarDate(d.start)&&d.end<plus(d.start,6))) errors.end='Potrzeba co najmniej 7 dni emisji, licząc dzień startu.';
     }
     if(key==='ad2') {
       const first=state.goals[p.n+':ad1'];
@@ -741,6 +810,35 @@ function fromKrystian() {
   return '<section class="panel numbers" aria-label="Komentarze Krystiana"><h2>Od Krystiana</h2>'+item(list[0])+
     (list.length>1?'<details class="compact"><summary class="muted">Wcześniejsze komentarze ('+(list.length-1)+')</summary>'+list.slice(1).map(item).join('')+'</details>':'')+'</section>';
 }
+function reviewChecks(p,r){
+  const notes=[], first=firstVisits(state.entries);
+  for(const [,e] of r.rows){
+    if(e.type==='client'&&e.data.eligible==='yes'&&first.get(codeKey(e.data.code))<e.date)
+      notes.push(short(e.date)+' · '+e.data.code+' było już '+short(first.get(codeKey(e.data.code)))+'. Potwierdź, czy to inna osoba. Bez drugiej premii do wyjaśnienia.');
+    if(e.type==='time'&&e.data.kind==='pending')notes.push(short(e.date)+' · '+e.data.result);
+    if(e.type==='time'&&e.data.kind==='acquisition'&&e.data.result.includes('Do potwierdzenia'))notes.push(short(e.date)+' · '+e.data.result);
+  }
+  for(const w of r.weekRows){
+    const d=state.weeks[w.key];
+    if(!d?.submitted)continue;
+    const issues=reportIssues(state.entries,w.key,d);
+    if(issues.newClients||issues.visits)notes.push(short(w.start)+'–'+short(w.end)+' · '+(issues.newClients||issues.visits));
+  }
+  const learning=r.rows.filter(([,e])=>e.type==='time'&&e.data.kind==='learning'&&!e.data.used);
+  if(learning.length)notes.push('Nauka bez daty zastosowania · '+timeText(worked(learning))+' poza wyliczeniem. Sprawdź, czy w opisie są też czynności praktyczne.');
+  return notes.length?'<details class="panel" open><summary>Do wyjaśnienia przed wypłatą</summary>'+notes.map(n=>'<p class="compact">'+escape(n)+'</p>').join('')+'</details>':'';
+}
+function syncClients(row){
+  const form=app.querySelector('#week-form');
+  if(!form||state.weeks[row.key]?.submitted)return;
+  const n=clientsIn(state.entries,row.key);
+  form.elements.newClients.value=String(n);
+  form.elements.newClients.readOnly=true;
+  const visits=form.elements.visits;
+  if(n&&(!has(visits.value)||numeric(visits.value)<n)) visits.value=String(n);
+  app.querySelector('#report-summary').innerHTML=reportSummary(formData(form));
+}
+
 function renderDay() {
   const d=state.days[day]||{}, row=week(activeWeek), p=period(row.p), locked=state.weeks[weekFor(day)]?.submitted;
   const weekChoices=Object.fromEntries((row.p===0?[-1,0,1,2,3]:[0,1,2,3]).map(i=>{const w=week(row.p+':'+i);return [w.key,(i===-1?'Start':'Tydzień '+(i+1))+' · '+dateLabel(w.start,w.end)];}));
@@ -767,7 +865,7 @@ function renderDay() {
   let dirty = false;
   form.oninput=()=>{dirty=true;};
   dayInput.onchange=()=>{
-    if(!between(dayInput.value,launch,today)||!discardChanges()) {dayInput.value=day;return;}
+    if(!calendarDate(dayInput.value)||!between(dayInput.value,launch,today)||!discardChanges()) {dayInput.value=day;return;}
     day=dayInput.value;
     activeWeek=weekFor(day);render();
   };
@@ -818,7 +916,7 @@ function payout(p) {
       const item=norm(d.item);
       content.set(item,(content.get(item)||0)+n);
     }
-    if(d.kind==='learning'&&weekFor(e.date)===weekFor(d.used)&&d.used>=e.date&&d.used<=today) cap.learning+=n;
+    if(d.kind==='learning'&&calendarDate(d.used)&&weekFor(e.date)===weekFor(d.used)&&d.used>=e.date&&d.used<=today) cap.learning+=n;
   }
   cap.content=Math.min(660,[...content.values()].reduce((s,n)=>s+Math.min(45,n),0));
   cap.learning=Math.min(480,cap.learning);
@@ -831,9 +929,9 @@ function payout(p) {
   };
   for(let i=0;i<4;i++) {
     const row=week(p.n+':'+i), report=state.weeks[row.key];
-    const valid=report?.submitted&&!Object.keys(reportErrors(report)).length;
+    const valid=report?.submitted&&!Object.keys(reportIssues(state.entries,row.key,report)).length;
     const onTime=valid&&Date.parse(report.firstSubmitted||report.submitted)<=reportDeadline(row.late);
-    const status=!valid?'Brak oddanego raportu':!onTime?'Raport po terminie +48 h':'';
+    const status=report?.submitted&&Date.parse(report.firstSubmitted||report.submitted)>reportDeadline(row.late)?'Raport po terminie +48 h':!valid?(report?.submitted?'Sprawdź liczby i kody w raporcie':'Brak oddanego raportu'):'';
     const ev=weekEvidence(row);
     const list=entries(row.start,row.end);
     const acquisitionProof=digest([report,list.filter(([,e])=>e.type==='action')]);
@@ -846,15 +944,15 @@ function payout(p) {
   for(const [key,name] of Object.entries(goalTitles)) {
     const g=state.goals[p.n+':'+key]||{}, errors=goalErrors(key,g,p);
     const submitted=!!g.submitted&&!Object.keys(errors).length;
-    const w=weekFor(key==='promo'?g.end:g.start);
+    const w=weekFor((key==='promo'?g.end:g.start)||p.from);
     const goalReport=state.weeks[w];
-    const timely=goalReport?.submitted&&!Object.keys(reportErrors(goalReport)).length&&Date.parse(goalReport.firstSubmitted||goalReport.submitted)<=reportDeadline(week(w).late);
+    const timely=goalReport?.submitted&&!Object.keys(reportIssues(state.entries,w,goalReport)).length&&Date.parse(goalReport.firstSubmitted||goalReport.submitted)<=reportDeadline(week(w).late);
     flag(p.n+':'+key,name,key==='promo'?300:200,submitted&&timely,!submitted?'Brakuje kompletnego celu':!timely?'Brak raportu tygodnia oddanego w terminie +48 h':'Dowody do sprawdzenia',digest([g,goalReport]));
   }
   const seen=new Set(), all=Object.entries(state.entries).sort(([a,x],[b,y])=>x.date.localeCompare(y.date)||a.localeCompare(b));
   for(const [id,e] of all) {
     if(e.type!=='client'||e.data.eligible!=='yes'||Object.keys(entryErrors('client',e.data)).length) continue;
-    const code=norm(e.data.code), first=!seen.has(code);
+    const code=codeKey(e.data.code), first=!seen.has(code);
     seen.add(code);
     if(!between(e.date,p.from,p.to)) continue;
     flag('client:'+id,'Nowa klientka · '+e.data.code,100,first,first?short(e.date)+' · '+e.data.service+' · '+e.data.source:'Ten kod był już wpisany jako pierwsza płatna wizyta',digest(e));
@@ -952,17 +1050,18 @@ function renderReview() {
   const other=rewards.filter(q=>!q.eligible);
   app.innerHTML='<div class="heading"><h1>Rozliczenie</h1>'+field('reviewPeriod','Okres',String(p.n),{options:periodOptions()})+'</div>'+
     '<div class="heading compact"><small>Zatwierdzone · '+suffix.format(approved)+'<br>Do sprawdzenia · '+suffix.format(pending)+'</small>'+button('Do wypłaty ↓','data-pay class="subtle"')+'</div>'+
-    entriesText+
+    reviewChecks(p,r)+entriesText+
     '<section class="panel numbers" id="pay"><div class="heading"><h2>Wypłata za cały okres</h2><span class="tag">Do środy '+short(plus(p.to,3))+'</span></div>'+
     '<p class="compact">'+dateLabel(p.from,p.to)+' · raporty '+submittedCount+'/'+r.weekRows.length+'</p>'+
     '<div class="summary-box"><div><small>Zatwierdzone</small><strong>'+suffix.format(approved)+'</strong></div><div><small>Do sprawdzenia</small><strong>'+suffix.format(pending)+'</strong></div></div>'+note()+
     '<div class="heading line"><div><strong>Godziny · '+suffix.format(amount)+'</strong><p>'+timeText(worked(rows))+' wpisano · '+timeText(r.minutes)+' po limitach czasu</p>'+
-    '<small>Pozyskiwanie '+timeText(r.cap.acquisition)+' · inne prace do wysokości pozyskiwania · maks. 2 000 zł</small></div>'+(amount?check(p.n+':hours',hoursApproved):'')+'</div>'+
+    '<small>Pozyskiwanie '+timeText(r.cap.acquisition)+' · treści '+timeText(r.cap.content)+' · zastosowana nauka '+timeText(r.cap.learning)+' · inne '+timeText(r.cap.other)+' · trzy ostatnie razem do wysokości pozyskiwania · maks. 2 000 zł</small></div>'+(amount?check(p.n+':hours',hoursApproved):'')+'</div>'+
     '<details class="line" id="all-time"><summary>Sprawdź godziny z całego okresu</summary>'+evidence(rows.filter(([,e])=>e.type==='time'))+'</details>'+
     rewards.filter(q=>q.eligible).map(rewardRow).join('')+
     (other.length?'<details class="line" id="other"><summary>Pozostałe premie i braki ('+other.length+')</summary>'+other.map(rewardRow).join('')+'</details>':'')+
     '</section><details class="panel" id="totals"><summary>Wyniki salonu · cały okres</summary><p class="muted">Tylko oddane raporty. Jeśli brakuje kwoty, suma pozostaje pusta.</p><table aria-label="Wynik okresu"><tbody>'+
     Object.entries(counts).map(([k,label])=>'<tr><th scope="row">'+label+'</th><td>'+(!complete(k)?'Brak danych':['adSpend','revenue','materials'].includes(k)?suffix.format(stats[k]):stats[k])+'</td></tr>').join('')+
+    '<tr><th scope="row">Pierwsze wizyty z unikalnym kodem</th><td>'+rewards.filter(q=>q.key.startsWith('client:')&&q.eligible).length+'</td></tr>'+
     '<tr><th scope="row">Po materiałach i reklamie</th><td><strong>'+finance+'</strong></td></tr></tbody></table></details>'+
     '<details class="panel" id="campaigns"><summary>Reklama i akcja promocyjna</summary><p>Odpowiedź na budżet lub plan w ciągu 24 godzin.</p>'+(goals||'<small>Brak wpisów w tym okresie.</small>')+'</details>'+
     '<details class="panel" id="recent"><summary>Ostatnie 7 dni niezależnie od okresu</summary>'+recentFeed()+'</details>'+
@@ -1031,6 +1130,7 @@ function renderGuide() {
     '<p class="compact">Pole z czerwonym paskiem z lewej trzeba uzupełnić. Gdy jest zielony, pole jest gotowe. Złota ramka oznacza liczby, na które czeka Krystian.</p></section>'+
   '<section class="panel"><h2>Przykład jednego wpisu</h2>'+ex('Pozyskiwanie klientek · 30 min · Dwie rozmowy o współpracy.')+
     '<p class="compact">Kliknij dwa razy „Dodaj kontakt”. Wpisz firmy i efekty rozmów. Po zapisie zobaczysz 30 minut pracy i dwa działania. Tego samego kontaktu nie dodawaj ponownie.</p></section>'+
+  '<section class="panel"><h2>Jedna praca, jeden czas</h2><p>Ustawianie reklamy i rozmowa o terminie to pozyskiwanie. Montaż rolki lub grafika to treści, do 45 min za materiał i 11 h w okresie. Film instruktażowy to nauka, do 8 h w okresie po zastosowaniu wiedzy w tym samym tygodniu.</p><p>Wpisz te czynności osobno. Przy zdjęciach po zabiegu policz tylko pracę nad materiałem. Koszt reklamy podaj według wydatków z Meta, bez ponownego dodawania doładowania.</p></section>'+
   '<section class="panel guide"><h2>Który przycisk kiedy</h2><table><thead><tr><th>Przycisk</th><th>Kiedy</th><th>Przykład</th></tr></thead><tbody>'+
     row('time','Pracowałaś nad pozyskaniem klientek, grafiką, nauką albo innym rozwojem. Czas wpisz po ludzku.','„1,5h”, „45 min”, „2h”')+
     row('action','Napisałaś do firmy lub grupy, poprosiłaś o polecenie albo opinię, odezwałaś się do dawnej klientki.','„Prośba o polecenie, K03 - obiecała polecić siostrze”')+
