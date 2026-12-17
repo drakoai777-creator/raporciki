@@ -90,6 +90,16 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
  .meter-top strong{white-space:nowrap}
  .entry{flex-wrap:wrap}
 }
+.feedback{border-left:4px solid var(--gold);overflow-wrap:anywhere}
+.feedback .byline{font-size:.77rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--gold-d)}
+.feedback h2,.feedback .compact{margin-top:6px}
+.feedback summary{list-style-position:inside}
+.feedback ol{padding-left:1.35rem;margin:0}
+.feedback li+li{margin-top:8px}
+.feedback .actions{margin-top:8px}
+#reply-form .field textarea{min-height:4rem}
+#reply-form .field span{font-size:.94rem}
+.reply-close{font-size:1.55rem;line-height:1;min-width:44px;padding:4px}
 </style>
 </head>
 <body>
@@ -218,7 +228,7 @@ function checkEntry(rows,id,e){
   return errors;
 }
 
-const blank = () => ({days:{},entries:{},weeks:{},goals:{},review:{},comments:{}});
+const blank = () => ({days:{},entries:{},weeks:{},goals:{},review:{},comments:{},prompts:{},replies:{}});
 const sectionLabels = {time:'Czas pracy',action:'Działanie dla klientek',post:'Post lub rolka na Instagramie',story:'Relacja',photo:'Zdjęcie lub film na Dysk',client:'Pierwsza płatna wizyta'};
 const timeKinds = {acquisition:'Pozyskiwanie klientek',content:'Post, rolka, relacja lub grafika',learning:'Nauka',other:'Inne prace nad rozwojem'};
 const actionKinds = {proposal:'Nowa propozycja współpracy',referral:'Prośba o polecenie',opinion:'Prośba o opinię',followup:'Ponowny kontakt',offer:'Oferta w lokalnej grupie',return:'Kontakt z dawną klientką'};
@@ -232,6 +242,8 @@ function parseState(raw) {
     Object.keys(raw.weeks).some(k=>!/^\d+:(?:-1|[0-3])$/.test(k)) || Object.keys(raw.goals).some(k=>!/^\d+:(?:ad1|ad2|promo)$/.test(k))) throw Error('Plik zawiera wpisy, których nie da się odczytać.');
   // Komentarze Krystiana do tygodni (od 14.12.2026). Starsze dane ich nie mają.
   if (!isMap(raw.comments) || Object.entries(raw.comments).some(([k,c])=>!/^\d+:(?:-1|[0-3])$/.test(k)||!isMap(c)||typeof c.text!=='string')) raw.comments = {};
+  raw.prompts ??= {};
+  raw.replies ??= {};
   return raw;
 }
 let state = blank(), view = 'day', day = today, activeWeek = weekFor(today), activePeriod = Number(activeWeek.split(':')[0]), role = 'local', rev = 0, session = false;
@@ -268,7 +280,7 @@ async function remotePut(body) {
 // Gdy ktoś zapisał w międzyczasie: bierzemy świeży stan i nakładamy na niego tylko moje zmiany.
 function merge(base,mine,fresh) {
   const out = structuredClone(fresh);
-  for (const k of ['days','entries','weeks','goals','review','comments']) {
+  for (const k of ['days','entries','weeks','goals','review','comments','prompts','replies']) {
     for (const id of new Set([...Object.keys(base[k]),...Object.keys(mine[k])])) {
       if (digest(base[k][id]) === digest(mine[k][id])) continue;
       if (digest(base[k][id]) !== digest(fresh[k][id]) && digest(mine[k][id]) !== digest(fresh[k][id]))
@@ -877,6 +889,66 @@ function bindFiles() {
   };
 }
 // Komentarze Krystiana do tygodni: najnowszy na wierzchu, starsze pod spodem.
+function feedbackCards(writer) {
+  return Object.entries(state.prompts).reverse().map(([key,p]) => {
+    const answers=state.replies[key]||[], n=answers.filter(has).length;
+    const count=n+' z '+p.questions.length;
+    const preview='<details class="compact" id="answers-'+escape(key.replace(':','-'))+'"><summary>Pytania i odpowiedzi</summary>'+
+      p.questions.map((q,i)=>'<div class="line"><strong>'+escape(q)+'</strong><p class="compact">'+
+        (has(answers[i])?escape(answers[i]):'<span class="muted">Jeszcze bez odpowiedzi</span>')+'</p></div>').join('')+'</details>';
+    const action=writer?'<div class="actions">'+button(n?'Zobacz i uzupełnij odpowiedzi':'Odpowiedz na pytania','class="primary" data-reply="'+escape(key)+'"')+'</div>'+note():preview;
+    const card='<section class="panel feedback"><div class="heading"><span class="byline">'+(writer?'Od Krystiana':'Odpowiedzi Weroniki')+
+      '</span><span class="chip '+(n===p.questions.length?'done':'opt')+'">'+count+'</span></div>'+
+      '<h2>'+escape(p.title)+'</h2><p class="compact">'+escape(p.intro)+'</p>'+
+      '<details class="compact" id="plan-'+escape(key.replace(':','-'))+'"><summary>Plan · '+escape(p.budget)+'</summary><ol>'+
+      p.plan.map(s=>'<li>'+escape(s)+'</li>').join('')+'</ol></details>'+action+'</section>';
+    if(n!==p.questions.length)return card;
+    return '<details id="done-'+escape(key.replace(':','-'))+'" class="compact"><summary>'+
+      escape(p.title)+' · '+(writer?'Odpowiedzi zapisane':'Weronika odpowiedziała')+'</summary>'+card+'</details>';
+  }).join('');
+}
+function bindFeedback() {
+  app.querySelectorAll('[data-reply]').forEach(btn=>btn.onclick=()=>{
+    const key=btn.dataset.reply, p=state.prompts[key], answers=state.replies[key]||[];
+    dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+escape(p.title)+'</h2>'+button('×','data-close class="reply-close" aria-label="Zamknij"')+'</div>'+
+      '<p class="muted compact">Krystian zobaczy też częściowe odpowiedzi. Możesz do nich wrócić. Bez danych klientek.</p>'+
+      '<form id="reply-form">'+p.questions.map((q,i)=>field('a'+i,(i+1)+'. '+escape(q),answers[i]||'',{area:'short-text'})).join('')+
+      '<div class="actions">'+submit('Zapisz odpowiedzi')+'</div>'+note()+'</form>';
+    const form=dialog.querySelector('form');
+    const values=()=>Array.from(form.querySelectorAll('textarea'),el=>el.value.trim());
+    const changed=()=>values().some((s,i)=>s!==(answers[i]||''));
+    const close=()=>!saving&&(!changed()||confirm('Zamknąć bez zapisywania odpowiedzi?'));
+    dialog.oncancel=e=>{if(!close())e.preventDefault();};
+    dialog.querySelector('[data-close]').onclick=()=>{if(close())dialog.close();};
+    const warn=e=>{if(dialog.open&&changed()){e.preventDefault();e.returnValue='';}};
+    window.addEventListener('beforeunload',warn);
+    dialog.addEventListener('close',()=>{dialog.oncancel=null;window.removeEventListener('beforeunload',warn);},{once:true});
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const items=values();
+      if(!items.some(Boolean)){msg(form,'Wpisz przynajmniej jedną odpowiedź.',true);return;}
+      if(!changed()){dialog.close();return;}
+      const next=structuredClone(state);
+      next.replies[key]=items;
+      const controls=Array.from(dialog.querySelectorAll('button,textarea'));
+      controls.forEach(el=>el.disabled=true);
+      msg(form,'Zapisuję…');
+      try{
+        await save(next);
+        dialog.close();
+        const card=btn.closest('.feedback');
+        const count=items.filter(Boolean).length, badge=card.querySelector('.chip');
+        badge.textContent=count+' z '+items.length;
+        badge.className='chip '+(count===items.length?'done':'opt');
+        btn.textContent='Zobacz i uzupełnij odpowiedzi';
+        msg(card,'Zapisano. Krystian widzi odpowiedzi.');
+      }catch(err){msg(form,err.message,true);}
+      finally{controls.forEach(el=>el.disabled=false);}
+    };
+    dialog.showModal();
+    dialog.scrollTop=0;
+  });
+}
 function fromKrystian() {
   const list=Object.entries(state.comments||{}).filter(([,c])=>has(c.text)).sort(([a],[b])=>{const x=week(a).start,y=week(b).start;return x<y?1:x>y?-1:0;});
   if(!list.length) return '';
@@ -920,7 +992,7 @@ function renderDay() {
   const reportOpen=today===row.end;
   const reportChip=state.weeks[row.key]?.submitted?'<span class="chip done">✓ oddany</span>':'<span class="chip '+(today>=row.end?'todo':'warn')+'">'+(today>=row.end?'do oddania':'szkic')+'</span>';
   app.innerHTML='<div class="heading"><div><h1>Mój dzień</h1><p id="day-status" aria-live="polite">'+dayStatus()+'</p></div>'+field('day','Data',day,{type:'date',min:launch,max:today})+'</div>'+
-    '<div id="reminder"></div>'+
+    feedbackCards(true)+'<div id="reminder"></div>'+
     '<section class="panel"><div class="heading"><h2>'+(locked?'Zapisane wpisy':'Co zrobiłam?')+'</h2>'+anchor(mediaFolder,'Dysk Google ↗')+'</div>'+
     (locked?'<p class="muted">Raport oddany. Jeśli trzeba coś poprawić, poproś Krystiana o otwarcie tygodnia.</p>':'<div class="quick">'+Object.entries(quickLabels).map(([t,l])=>button('<span class="chip t-'+t+'">+ '+l+'</span><small>'+quickHints[t]+'</small>','data-add="'+t+'"')).join('')+'</div>')+
     '<div id="day-entries"></div>'+
@@ -933,6 +1005,7 @@ function renderDay() {
     '<details id="week-panel" class="panel numbers"'+(reportOpen?' open':'')+'><summary><h2>Raport '+short(row.start)+'–'+short(row.end)+'</h2> '+reportChip+'<small>Raport tygodnia: w poniedziałek do 12:00.</small></summary><details class="compact"><summary class="muted">Inny tydzień</summary><div class="group">'+field('period','Okres',String(p.n),{options:periodOptions()})+field('week','Tydzień',row.key,{options:weekChoices})+'</div></details>'+reportContent(row)+'</details>'+
     '<details id="goal-panel" class="panel"><summary>Reklama i akcja promocyjna <span class="chip opt">'+dateLabel(goalPeriod.from,goalPeriod.to)+'</span></summary><div id="goals">'+goalButtons(goalPeriod)+'</div></details>'+
     (session?'':fileOptions());
+  bindFeedback();
   const form=app.querySelector('#day-form');
   const dayInput=app.querySelector('[name=day]');
   const choices=app.querySelector('#week-panel');
@@ -1124,7 +1197,7 @@ function renderReview() {
   const other=rewards.filter(q=>!q.eligible);
   app.innerHTML='<div class="heading"><h1>Rozliczenie</h1>'+field('reviewPeriod','Okres',String(p.n),{options:periodOptions()})+'</div>'+
     '<div class="heading compact"><small>Zatwierdzone · '+suffix.format(approved)+'<br>Do sprawdzenia · '+suffix.format(pending)+'</small>'+button('Do wypłaty ↓','data-pay class="subtle"')+'</div>'+
-    reviewChecks(p,r)+entriesText+
+    feedbackCards(false)+reviewChecks(p,r)+entriesText+
     '<section class="panel numbers" id="pay"><div class="heading"><h2>Wypłata za cały okres</h2><span class="tag">Do środy '+short(plus(p.to,3))+'</span></div>'+
     '<p class="compact">'+dateLabel(p.from,p.to)+' · raporty '+submittedCount+'/'+r.weekRows.length+'</p>'+
     '<div class="summary-box"><div><small>Zatwierdzone</small><strong>'+suffix.format(approved)+'</strong></div><div><small>Do sprawdzenia</small><strong>'+suffix.format(pending)+'</strong></div></div>'+note()+
