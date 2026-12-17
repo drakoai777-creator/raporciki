@@ -58,6 +58,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 .step{display:flex;gap:12px;align-items:flex-start}.step b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.9rem}
 .example{background:var(--bg);border:1px dashed var(--beige);border-radius:12px;padding:12px 14px;margin-top:10px;white-space:pre-wrap}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.work-row{min-width:0;border:0;padding:0;margin:0 0 12px}.work-row+.work-row{border-top:1px solid var(--line);padding-top:12px}
+[data-more]{width:100%;border:1px dashed var(--gold);background:var(--gold-l)}
+#week-learning .example{white-space:normal;overflow-wrap:anywhere}
 .entry{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.entry p{flex:1;min-width:180px}
 @media(max-width:600px){.guide table,.guide thead,.guide tbody,.guide tr,.guide td{display:block}.guide thead{display:none}.guide tr{border-bottom:1px solid var(--line);padding:10px 0}.guide td{border:0;padding:3px 0}}
 @media(max-width:480px){.shell{width:calc(100% - 24px)}.actions .primary{flex-grow:1}.heading>.field{width:100%}}
@@ -356,7 +359,7 @@ const anchor = (value,label) => url(value) ? '<a href="'+escape(value)+'" target
 const entries = (from,to,type) => Object.entries(state.entries).filter(([,e])=>between(e.date,from,to)&&(!type||e.type===type)).sort(([i,a],[j,b])=>a.date.localeCompare(b.date)||i.localeCompare(j));
 const entryLabel = (e) => {
   const d=e.data;
-  return ({time:(timeKinds[d.kind]||'Do podziału, poza wypłatą')+(d.minutes?' · '+timeText(duration(d.minutes)):'')+(d.kind==='learning'&&!d.used?' · bez wdrożenia, poza wypłatą':'')+(d.kind==='content'&&duration(d.minutes)>45?' · płatne do 45 min za materiał':''),action:(actionKinds[d.kind]||'Działanie')+(d.target?' · '+d.target:''),post:d.service||'Post',story:d.title||'Relacja',photo:d.title||'Zdjęcie',client:d.code||'Pierwsza płatna wizyta'})[e.type];
+  return ({time:(timeKinds[d.kind]||'Do podziału, poza wypłatą')+(d.minutes?' · '+timeText(duration(d.minutes)):'')+(d.kind==='learning'&&!d.used?' · bez potwierdzenia zastosowania':'')+(d.kind==='content'&&duration(d.minutes)>45?' · płatne do 45 min za materiał':''),action:(actionKinds[d.kind]||'Działanie')+(d.target?' · '+d.target:''),post:d.service||'Post',story:d.title||'Relacja',photo:d.title||'Zdjęcie',client:d.code||'Pierwsza płatna wizyta'})[e.type];
 };
 function entryErrors(type,d) {
   const check = (required) => Object.fromEntries(required.filter(key=>!has(d[key])).map(key=>[key,'Uzupełnij to pole.']));
@@ -378,12 +381,22 @@ function entryErrors(type,d) {
   if (d.code && !/^k\d{1,8}$/i.test(d.code)) error.code='Podaj K i numer, np. K01. Bez danych osobowych.';
   return error;
 }
-function entryFields(type,d) {
+function entryFields(type,d,entryDate) {
   const f=(n,l,o)=>field(n,l,d[n],o);
   const R=(o={})=>({...o,req:true});
   const grid=(...fields)=>'<div class="group">'+fields.join('')+'</div>';
-  if (type==='time') return '<p class="muted compact">Rozdziel czas. Np. 20 min ustawiania reklamy to pozyskiwanie, 30 min montażu to treści, 15 min kursu to nauka. Pomiń czas zabiegu.</p>'+grid(f('kind','Rodzaj pracy',R({options:timeKinds})),f('minutes','Czas pracy',R({ph:'np. 90 lub 1,5h',hint:'Sama liczba oznacza minuty. 90 = 1,5 h.'})))+f('result','Co zrobiłam i jaki był efekt?',R({area:'short-text',ph:'np. Napisałam do 3 salonów fryzjerskich o współpracy, 1 odpisał, rozmowa w piątek.'}))+
-    '<div data-kind="content">'+f('item','Która grafika lub post?',R({hint:'Przy tym samym materiale wpisz tę samą nazwę.',ph:'np. Post laminacja brwi - przed i po'}))+'</div><div data-kind="learning">'+f('used','Kiedy wykorzystałam to w praktyce?',{type:'date',hint:'Jeszcze nie wykorzystałaś? Zostaw puste. Do wypłaty liczy się tylko zastosowanie w tym samym tygodniu.'})+'</div>';
+  if (type==='time') {
+    const dates={}, end=week(weekFor(entryDate)).end;
+    for(let date=entryDate;date<=today&&date<=end;date=plus(date,1))
+      dates[date]=short(date)+(date===today?' · dziś':'');
+    const used=f('used','Zastosowanie w tym tygodniu · opcjonalne',{options:dates,
+      hint:'Możesz zapisać samą naukę. Jeśli wykorzystasz ją w tym tygodniu, wybierzesz dzień także przy raporcie.'})
+      .replace('Wybierz…','Jeszcze nie');
+    return grid(f('kind','Rodzaj pracy',R({options:timeKinds})),f('minutes','Czas tej czynności',R({ph:'np. 30 min lub 1,5h',hint:'Sama liczba oznacza minuty.'})))+
+      f('result','Co zrobiłam i jaki był efekt?',R({area:'short-text',ph:'np. Odpisałam na trzy wiadomości, jedna osoba się zapisała.'}))+
+      '<div data-kind="content">'+f('item','Który materiał?',R({hint:'Przy tym samym materiale wpisz tę samą nazwę.',ph:'np. Rolka z laminacji brwi'}))+'</div>'+
+      '<div data-kind="learning">'+used+'</div>';
+  }
   if (type==='action') return grid(f('kind','Co zrobiłam?',R({options:actionKinds})),f('target','Do kogo?',R({hint:'Firma, grupa albo kod klientki - bez nazwisk.',ph:'np. Studio paznokci Limanowa'})))+f('result','Co z tego wyszło?',R({area:'short-text',ph:'np. Zgodziły się polecać nas klientkom, wyślę im ulotki.'}));
   if (type==='post') return f('link','Link do posta lub filmu na Instagramie',R({ph:'https://www.instagram.com/p/...'}))+grid(f('service','Jaki zabieg?',R({ph:'np. Opalanie natryskowe'})),f('cta','Jak można się zapisać?',R({ph:'np. Wiadomość na Instagramie'})),f('format','Format',R({options:{ordinary:'Zwykły post',visual:'Film lub przed i po'}})))+
     '<details class="compact"'+(d.facebook||d.media?' open':'')+'><summary>Facebook lub kopia na Dysku · opcjonalne</summary>'+
@@ -403,7 +416,7 @@ function setupContacts(form) {
   box.dataset.kind='acquisition';
   box.innerHTML='<small>Dodaj osoby lub firmy do celu tygodnia. Czas policzymy raz. Nazwiska zastąp kodami.</small>'+
     button('+ Dodaj kontakt','data-contact');
-  form.querySelector('.actions').before(box);
+  form.append(box);
   let index=0;
   const add=box.querySelector('button');
   add.onclick=()=>{
@@ -429,6 +442,65 @@ function readContacts(form,d,errors) {
   }
   return contacts;
 }
+// Każda czynność ma własne pola i kontakty. Wszystkie zapisujemy w jednym żądaniu.
+function setupWork(form,date,prior) {
+  const box=form.querySelector('[data-work]'), more=form.querySelector('[data-more]'), total=form.querySelector('[data-total]');
+  function update(){
+    const rows=[...box.children];
+    let minutes=0;
+    rows.forEach((row,i)=>{
+      row.querySelector('strong').textContent='Czynność '+(i+1);
+      row.querySelector('[data-drop-work]').hidden=rows.length===1;
+      const n=duration(row.elements.minutes.value);
+      if(Number.isFinite(n)&&n>0) minutes+=n;
+    });
+    total.textContent='Łącznie w tym wpisie · '+timeText(minutes);
+    form.querySelector('[type=submit]').textContent=rows.length>1?'Zapisz wszystko':'Zapisz wpis';
+  }
+  function add(data={}){
+    const row=document.createElement('fieldset');
+    row.className='work-row';
+    row.innerHTML='<div class="heading"><strong></strong>'+button('Usuń czynność','data-drop-work')+'</div>'+entryFields('time',data,date);
+    box.append(row);
+    if(!prior)setupContacts(row);
+    row.querySelector('[data-drop-work]').onclick=()=>{row.remove();update();};
+    const match=()=>row.querySelectorAll('[data-kind]').forEach(section=>{
+      const visible=section.dataset.kind===row.elements.kind.value;
+      section.hidden=!visible;
+      section.querySelectorAll('input,select').forEach(el=>el.disabled=!visible);
+    });
+    row.elements.kind.onchange=match;
+    match();update();
+    return row;
+  }
+  box.oninput=update;
+  add(prior?.data);
+  more.hidden=!!prior;
+  more.onclick=()=>{const row=add();row.elements.kind.focus();row.scrollIntoView({block:'start'});};
+  const use=form.querySelector('[data-use-note]');
+  const draft=app.querySelector('#day-form').elements;
+  use.hidden=day!==date||!draft.note.value.trim();
+  use.onclick=()=>{
+    const output=box.lastElementChild.elements.result;
+    if(!output.value)output.value=[draft.note.value.trim(),draft.effect.value.trim()].filter(has).join('\n').slice(0,2000);
+    output.focus();
+  };
+}
+async function saveWork(form,date,id){
+  const next=structuredClone(state);
+  for(const row of form.querySelectorAll('.work-row')){
+    const data=Object.fromEntries([...row.elements].filter(el=>el.name&&!el.disabled).map(el=>[el.name,el.value.trim()]));
+    const errors={}, contacts=readContacts(row,data,errors);
+    const entry={date,type:'time',data};
+    Object.assign(errors,checkEntry(next.entries,id,entry));
+    if(errors.date){msg(form,errors.date,true);return;}
+    if(!validate(row,errors))return;
+    next.entries[id||crypto.randomUUID()]=entry;
+    for(const contact of contacts)next.entries[crypto.randomUUID()]={date,type:'action',data:contact};
+  }
+  await save(next);
+  dialog.close();refreshDayEntries();
+}
 function openEntry(type,id) {
   const prior = id ? state.entries[id] : null;
   type = prior?.type || type;
@@ -440,29 +512,16 @@ function openEntry(type,id) {
     dialog.insertAdjacentHTML('beforeend','<div class="group actions">'+types.map(t=>button(sectionLabels[t],'data-type="'+t+'"')).join('')+'</div>');
     dialog.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>openEntry(b.dataset.type));
   } else {
-    dialog.insertAdjacentHTML('beforeend','<p class="muted">'+short(entryDate)+'</p><form novalidate>'+entryFields(type,prior?.data||{})+'<div class="actions">'+submit('Zapisz wpis')+(type==='time'?button('Użyj notatki dnia','data-use-note'):'')+(id?button('Usuń','data-remove'):'')+'</div>'+note()+'</form>');
+    const fields=type==='time'
+      ? (id?'':'<p class="compact">Kilka rzeczy jednego dnia? Dodaj kolejne czynności i podaj czas każdej z osobna.</p>')+
+        '<div data-work></div>'+button('+ Dodaj kolejną czynność','data-more')+'<p class="compact" data-total aria-live="polite"></p>'
+      : entryFields(type,prior?.data||{});
+    dialog.insertAdjacentHTML('beforeend','<p class="muted">'+short(entryDate)+'</p><form novalidate>'+fields+'<div class="actions">'+submit('Zapisz wpis')+(type==='time'?button('Użyj notatki dnia','data-use-note'):'')+(id?button('Usuń','data-remove'):'')+'</div>'+note()+'</form>');
     const form=dialog.querySelector('form');
-    if (type==='time') {
-      if(!id) setupContacts(form);
-      form.elements.used.min=entryDate;
-      form.elements.used.max=[today,week(weekFor(entryDate)).end].sort()[0];
-      form.elements.minutes.oninput=()=>{
-        const el=form.elements.minutes, n=duration(el.value);
-        el.closest('label').querySelector('small').textContent=Number.isFinite(n)?'Zapiszesz '+timeText(n)+(n<10?' · godzinę wpisz jako 1h.':''):'Sama liczba oznacza minuty. 90 = 1,5 h.';
-      };
-      const match = () => form.querySelectorAll('[data-kind]').forEach(section=>{ const visible = section.dataset.kind===form.elements.kind.value; section.hidden=!visible; section.querySelectorAll('input,select').forEach(el=>el.disabled=!visible); });
-      form.elements.kind.onchange=match;
-      form.querySelector('[data-use-note]').hidden=!app.querySelector('#day-form').elements.note.value.trim();
-      form.querySelector('[data-use-note]').onclick=()=>{
-        const draft=app.querySelector('#day-form').elements;
-        const text=[draft.note.value.trim(),draft.effect.value.trim()].filter(has).join('\n');
-        if(text&&!form.elements.result.value) form.elements.result.value=text.slice(0,2000);
-        form.elements.result.focus();
-      };
-      match();
-    }
+    if(type==='time')setupWork(form,entryDate,prior);
     form.onsubmit=async ev=>{
       ev.preventDefault();
+      if(type==='time')return saveWork(form,entryDate,id);
       const d=formData(form);
       const files=[...(form.elements.files?.files||[])];
       if(files.some(file=>file.size>30*1024*1024)){
@@ -499,7 +558,6 @@ function openEntry(type,id) {
         if(!driveId(d.driveLink)) errors.driveLink='Wklej link do pliku z Dysku Google.';
         if(files.length) errors.driveLink='Wybierz plik lub link. Usuń jeden z nich.';
       }
-      const contacts=readContacts(form,d,errors);
       if(type==='client'&&d.code)d.code=d.code.toUpperCase();
 
       if (errors.link && type!=='post' && form.elements.files) form.querySelector('details')?.setAttribute('open','');
@@ -524,7 +582,6 @@ function openEntry(type,id) {
         }
       }
       next.entries[id || crypto.randomUUID()]={date:entryDate,type,data:d};
-      for(const data of contacts) next.entries[crypto.randomUUID()]={date:entryDate,type:'action',data};
       try { await save(next); dialog.close(); refreshDayEntries(); } catch(e) { msg(form,e.message,true); }
     };
     const send=form.onsubmit;
@@ -543,6 +600,7 @@ function openEntry(type,id) {
   }
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
 }
 function dayEntries() {
   const rows=entries(day,day);
@@ -550,7 +608,23 @@ function dayEntries() {
   return rows.map(([id,e])=>'<div class="line entry"><span class="chip t-'+e.type+'">'+quickLabels[e.type]+'</span><p>'+escape(entryLabel(e))+(e.data.result?'<small>'+escape(e.data.result)+'</small>':'')+' '+(e.data.link?anchor(e.data.link,'Otwórz'):'')+(facebookLink(e.data.facebook)?' '+anchor(e.data.facebook,'Facebook'):'')+(driveId(e.data.media)?' '+anchor(e.data.media,'Dysk Google'):'')+'</p>'+
     (state.weeks[weekFor(day)]?.submitted?'':button('Edytuj','data-entry="'+escape(id)+'" aria-label="Edytuj '+escape(entryLabel(e))+'"'))+'</div>').join('');
 }
+function refreshLearning(){
+  const target=app.querySelector('#week-learning'), w=week(activeWeek);
+  if(!target)return;
+  const rows=entries(w.start,w.end,'time').filter(([,e])=>e.data.kind==='learning');
+  target.innerHTML='';
+  if(!rows.length||state.weeks[w.key]?.submitted)return;
+  target.innerHTML='<div class="example"><strong>Nauka w tym tygodniu · opcjonalnie</strong><small>Co udało Ci się wykorzystać? Możesz oddać raport bez uzupełniania. Do rozliczenia liczy się nauka zastosowana w tym samym tygodniu.</small>'+
+    rows.map(([id,e])=>'<div class="line"><small>'+short(e.date)+' · '+timeText(duration(e.data.minutes))+'</small><p>'+escape(e.data.result.slice(0,130))+'</p>'+
+      button(e.data.used?'Zastosowano '+short(e.data.used)+' · zmień':'Wybierz dzień zastosowania','data-learn="'+escape(id)+'"')+'</div>').join('')+'</div>';
+  target.querySelectorAll('[data-learn]').forEach(b=>b.onclick=()=>{
+    openEntry('time',b.dataset.learn);
+    const sel=dialog.querySelector('[name=used]');
+    sel.focus();sel.scrollIntoView({block:'center'});
+  });
+}
 function refreshDayEntries() {
+  refreshLearning();
   app.querySelector('#day-status').innerHTML=dayStatus();
   app.querySelector('#day-entries').innerHTML=dayEntries();
   app.querySelectorAll('[data-entry]').forEach(b=>b.onclick=()=>openEntry(null,b.dataset.entry));
@@ -586,7 +660,7 @@ function weekBox() {
     '</div>'+banner;
 }
 const quickLabels = {time:'Dodaj pracę',story:'Relacja',photo:'Zdjęcie / film',post:'Post / rolka',action:'Działanie',client:'Nowa klientka'};
-const quickHints = {time:'czas, efekt i kontakty',story:'plik z relacji',photo:'na Dysk Google',post:'link z Instagrama',action:'kontakt bez czasu',client:'pierwsza płatna wizyta'};
+const quickHints = {time:'jedna lub kilka czynności',story:'plik z relacji',photo:'na Dysk Google',post:'link z Instagrama',action:'kontakt bez czasu',client:'pierwsza płatna wizyta'};
 function timeText(n){
   if(!Number.isFinite(n)) return 'sprawdź czas';
   return n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60+' min':'');
@@ -645,7 +719,7 @@ function reportContent(row) {
   const lock=d.submitted;
   const numberField=([k,l],optional=false)=>field(k,l,d[k],{type:['adSpend','revenue','materials'].includes(k)?'decimal':'count',req:!optional,hint:countHints[k],ph:countExamples[k]});
   const status=lock?'<span class="chip done">✓ Oddany '+new Date(d.submitted).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'short'})+'</span>':today>=row.end?'<span class="chip todo">'+deadlineText(row)+'</span>':'<span class="chip warn">Szkic · oddasz w niedzielę lub poniedziałek</span>';
-  return '<p class="compact">'+status+'</p>'+(d.firstSubmitted?'<small>Poprawka · liczy się pierwsze oddanie z '+short(warsaw.format(new Date(d.firstSubmitted)))+'.</small>':'')+'<p class="muted compact">Nowe klientki liczę z wpisów. Uzupełnij resztę za tydzień '+dateLabel(row.start,row.end)+'. Jeśli czegoś nie było, wpisz 0. Zero to też odpowiedź.</p>'+
+  return '<p class="compact">'+status+'</p>'+(d.firstSubmitted?'<small>Poprawka · liczy się pierwsze oddanie z '+short(warsaw.format(new Date(d.firstSubmitted)))+'.</small>':'')+'<div id="week-learning"></div><p class="muted compact">Nowe klientki liczę z wpisów. Uzupełnij resztę za tydzień '+dateLabel(row.start,row.end)+'. Jeśli czegoś nie było, wpisz 0. Zero to też odpowiedź.</p>'+
   '<p id="week-progress" class="compact muted">'+weekProgress(row)+'</p><form id="week-form" novalidate><fieldset '+(lock?'disabled':'')+' style="border:0;padding:0;margin:0;min-width:0"><div class="group">'+Object.entries(counts).slice(0,5).map(pair=>numberField(pair)).join('')+'</div>'+
   '<details class="compact" id="costs"'+(has(d.revenue)||has(d.materials)?' open':'')+'><summary>Wpływy i koszt materiałów · opcjonalne</summary><div class="group">'+Object.entries(counts).slice(5).map(pair=>numberField(pair,true)).join('')+'</div></details>'+
   '<div class="summary-box" id="report-summary">'+reportSummary(d)+'</div>'+
@@ -1123,14 +1197,14 @@ function renderGuide() {
   const row=(chip,when,example)=>'<tr><td><span class="chip t-'+chip+'">'+quickLabels[chip]+'</span></td><td>'+when+'</td><td class="muted">'+example+'</td></tr>';
   app.innerHTML='<h1>Jak wypełniać</h1><p class="muted compact">Wszystko wpisujesz na jednej stronie: „Mój dzień”. Tu są tylko wskazówki i przykłady.</p>'+
   '<section class="panel"><h2>W skrócie</h2>'+
-    '<div class="step line"><b>1</b><div><strong>Wybierz „Dodaj pracę”</strong><p>Podaj czas i efekt. Przy pozyskiwaniu dodaj kontakty w tym samym oknie. Notatka dnia jest opcjonalna i nie dodaje godzin.</p></div></div>'+
+    '<div class="step line"><b>1</b><div><strong>Wybierz „Dodaj pracę”</strong><p>Wybierz rodzaj i podaj czas jednej czynności. Użyj „+ Dodaj kolejną czynność”, żeby w tym samym oknie dopisać np. naukę i reklamę. Przy pozyskiwaniu dodaj kontakty w tym samym oknie. Notatka dnia jest opcjonalna i nie dodaje godzin.</p></div></div>'+
     '<div class="step line"><b>2</b><div><strong>Dodaj materiały i wizyty</strong><p>Relacje i filmy wyślij na Dysk Google. Do opublikowanej rolki dołącz link z Instagrama. Pierwszą płatną wizytę zapisz kodem.</p></div></div>'+
     '<div class="step line"><b>3</b><div><strong>W niedzielę lub w poniedziałek do 12:00 oddaj raport</strong><p>5 liczb za tydzień i 2 krótkie pytania. Jeśli czegoś nie było, wpisz 0.</p></div></div></section>'+
   '<section class="panel"><h2>Co znaczą kolory</h2><div class="legend"><span class="chip todo">do wpisania</span><span class="chip done">✓ wpisane / zrobione</span><span class="chip warn">szkic / zbliża się termin</span><span class="chip opt">nieobowiązkowe</span></div>'+
     '<p class="compact">Pole z czerwonym paskiem z lewej trzeba uzupełnić. Gdy jest zielony, pole jest gotowe. Złota ramka oznacza liczby, na które czeka Krystian.</p></section>'+
   '<section class="panel"><h2>Przykład jednego wpisu</h2>'+ex('Pozyskiwanie klientek · 30 min · Dwie rozmowy o współpracy.')+
     '<p class="compact">Kliknij dwa razy „Dodaj kontakt”. Wpisz firmy i efekty rozmów. Po zapisie zobaczysz 30 minut pracy i dwa działania. Tego samego kontaktu nie dodawaj ponownie.</p></section>'+
-  '<section class="panel"><h2>Jedna praca, jeden czas</h2><p>Ustawianie reklamy i rozmowa o terminie to pozyskiwanie. Montaż rolki lub grafika to treści, do 45 min za materiał i 11 h w okresie. Film instruktażowy to nauka, do 8 h w okresie po zastosowaniu wiedzy w tym samym tygodniu.</p><p>Wpisz te czynności osobno. Przy zdjęciach po zabiegu policz tylko pracę nad materiałem. Koszt reklamy podaj według wydatków z Meta, bez ponownego dodawania doładowania.</p></section>'+
+  '<section class="panel"><h2>Jedna praca, jeden czas</h2><p>Ustawianie reklamy i rozmowa o terminie to pozyskiwanie. Montaż rolki lub grafika to treści, do 45 min za materiał i 11 h w okresie. Film instruktażowy to nauka, do 8 h w okresie po zastosowaniu wiedzy w tym samym tygodniu.</p><p>Przy nauce możesz zostawić „Jeszcze nie”. W raporcie zobaczysz tematy z całego tygodnia i wybierzesz dzień zastosowania bez szukania dawnych wpisów. Przy zdjęciach po zabiegu policz tylko pracę nad materiałem. Koszt reklamy podaj według wydatków z Meta, bez ponownego dodawania doładowania.</p></section>'+
   '<section class="panel guide"><h2>Który przycisk kiedy</h2><table><thead><tr><th>Przycisk</th><th>Kiedy</th><th>Przykład</th></tr></thead><tbody>'+
     row('time','Pracowałaś nad pozyskaniem klientek, grafiką, nauką albo innym rozwojem. Czas wpisz po ludzku.','„1,5h”, „45 min”, „2h”')+
     row('action','Napisałaś do firmy lub grupy, poprosiłaś o polecenie albo opinię, odezwałaś się do dawnej klientki.','„Prośba o polecenie, K03 - obiecała polecić siostrze”')+
