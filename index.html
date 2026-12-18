@@ -145,7 +145,7 @@ function facebookLink(value){
   return u&&['facebook.com','www.facebook.com','m.facebook.com','fb.watch'].includes(u.hostname)&&u.pathname!=='/'&&u.pathname!=='/profile.php';
 }
 const dateLabel = (a,b) => short(a)+'–'+short(b)+'.'+b.slice(0,4);
-const today = iso();
+let today = iso();
 function period(n) {
   const start = plus(monday,n*28);
   return {n,start,from:n === 0 ? launch : start,to:plus(start,27)};
@@ -294,7 +294,9 @@ let saving=false;
 async function save(next) {
   if(saving) throw Error('Trwa zapis. Spróbuj ponownie za chwilę.');
   saving=true;
-  try { await persist(next); } finally { saving=false; }
+  app.inert=true;
+  app.setAttribute('aria-busy','true');
+  try { await persist(next); } finally { saving=false;app.inert=false;app.removeAttribute('aria-busy'); }
 }
 async function persist(next) {
   if (!session) { localStorage.setItem(localKey,JSON.stringify(next)); state = next; return; }
@@ -307,6 +309,7 @@ async function persist(next) {
       attempt = merge(base,attempt,f); base = f; revision = fresh.rev;
       continue;
     }
+    if (r.status===413) throw Error('Raporty osiągnęły limit rozmiaru. Skopiuj wpis i zgłoś to Krystianowi.');
     if (r.json?.error) throw Error(r.json.error);
     if (r.status !== 200) throw Error(r.status === 403 ? 'Tego nie można już zmienić, bo raport za ten tydzień jest oddany. Odśwież stronę.' : 'Zapis się nie udał. Skopiuj wpis i spróbuj ponownie.');
     rev = r.json.rev; state = parseState(r.json.data);
@@ -495,6 +498,7 @@ function setupWork(form,date,prior) {
   use.onclick=()=>{
     const output=box.lastElementChild.elements.result;
     if(!output.value)output.value=[draft.note.value.trim(),draft.effect.value.trim()].filter(has).join('\n').slice(0,2000);
+    output.dispatchEvent(new Event('input',{bubbles:true}));
     output.focus();
   };
 }
@@ -513,7 +517,35 @@ async function saveWork(form,date,id){
   await save(next);
   dialog.close();refreshDayEntries();
 }
+function guardDialog(form) {
+  form.addEventListener('input',()=>{form.dataset.dirty='1';});
+  const mayClose=()=>!saving&&!form.dataset.sending&&(!form.dataset.dirty||confirm('Zamknąć bez zapisania zmian?'));
+  dialog.oncancel=e=>{if(!mayClose())e.preventDefault();};
+  dialog.querySelector('[data-close]').onclick=()=>{if(mayClose())dialog.close();};
+}
+async function submitDialog(form,action){
+  if(form.dataset.sending||saving)return;
+  form.dataset.sending='yes';
+  const controls=[...dialog.querySelectorAll('button:not(:disabled)')];
+  controls.forEach(el=>el.disabled=true);
+  try{
+    const pending=action();
+    if(!form.querySelector('.invalid')){
+      form.inert=true;
+      if(!form.querySelector('.message').textContent)msg(form,'Zapisuję…');
+    }
+    await pending;
+  }catch(e){msg(form,e.message,true);}
+  finally{
+    form.inert=false;
+    controls.forEach(el=>el.disabled=false);
+    delete form.dataset.sending;
+    if(form.querySelector('.message').textContent==='Zapisuję…')msg(form,'');
+    if(dialog.open)form.querySelector('.invalid')?.focus();
+  }
+}
 function openEntry(type,id) {
+  dialog.oncancel=null;
   const prior = id ? state.entries[id] : null;
   type = prior?.type || type;
   const entryDate = prior?.date || day;
@@ -530,16 +562,42 @@ function openEntry(type,id) {
       : entryFields(type,prior?.data||{});
     dialog.insertAdjacentHTML('beforeend','<p class="muted">'+short(entryDate)+'</p><form novalidate>'+fields+'<div class="actions">'+submit('Zapisz wpis')+(type==='time'?button('Użyj notatki dnia','data-use-note'):'')+(id?button('Usuń','data-remove'):'')+'</div>'+note()+'</form>');
     const form=dialog.querySelector('form');
+    guardDialog(form);
     if(type==='time')setupWork(form,entryDate,prior);
+    // Zachowaj potwierdzone wysyłki przy ponowieniu w tym samym formularzu.
+    const uploaded=new WeakMap(), adopted=new Map();
+    const uploadOnce=async file=>{
+      if(!uploaded.has(file))uploaded.set(file,await uploadFile(file,entryDate));
+      return uploaded.get(file);
+    };
+    const adoptOnce=async link=>{
+      if(!adopted.has(link)){
+        const result=await gas({op:'adopt',k:meta.k,link});
+        if(!result.ok)return result;
+        adopted.set(link,result);adopted.set(result.url,result);
+      }
+      return adopted.get(link);
+    };
     form.onsubmit=async ev=>{
       ev.preventDefault();
       if(type==='time')return saveWork(form,entryDate,id);
       const d=formData(form);
       const files=[...(form.elements.files?.files||[])];
-      if(files.some(file=>file.size>30*1024*1024)){
+      if(files.length&&type!=='post'&&d.link){
+        form.querySelector('details').open=true;
+        validate(form,{link:'Wybierz plik lub link. Usuń jeden z nich.'});return;
+      }
+      const large=files.filter(file=>file.size>30*1024*1024);
+      if(large.length){
         form.querySelector('details')?.setAttribute('open','');
-        form.elements.files.value='';
-        msg(form,'Plik ma ponad 30 MB. Wrzuć go na Dysk Google i wklej link do pliku.',true);
+        let kept=0;
+        try{
+          const small=new DataTransfer();
+          files.filter(file=>!large.includes(file)).forEach(file=>small.items.add(file));
+          form.elements.files.files=small.files;
+          kept=small.files.length;
+        }catch{form.elements.files.value='';}
+        msg(form,'Ponad 30 MB - '+large.map(f=>f.name).join(', ')+'. '+(kept?'Pozostałe pliki ('+kept+') możesz teraz zapisać. ':'')+'Duże pliki dodaj osobno przez link z Dysku.',true);
         return;
       }
       if ((type==='story'||type==='photo') && files.length && !id) {
@@ -548,7 +606,7 @@ function openEntry(type,id) {
           const added=[];
           for (const [i,file] of files.entries()) {
             msg(form,'Wysyłam plik '+(i+1)+' z '+files.length+'…');
-            added.push({date:entryDate,type,data:{link:await uploadFile(file,entryDate),title:d.title||file.name.slice(0,200)}});
+            added.push({date:entryDate,type,data:{link:await uploadOnce(file),title:d.title||file.name.slice(0,200)}});
           }
           const next=structuredClone(state);
           for (const entry of added) next.entries[crypto.randomUUID()]=entry;
@@ -559,7 +617,7 @@ function openEntry(type,id) {
       if ((type==='story'||type==='photo') && meta.upload && driveId(d.link)) {
         msg(form,'Sprawdzam plik na Dysku…');
         try {
-          const r=await gas({op:'adopt',k:meta.k,link:d.link});
+          const r=await adoptOnce(d.link);
           if (!r.ok) { validate(form,{link:r.status===404?'Krystian nie ma dostępu do tego pliku. Wybierz plik przyciskiem powyżej albo udostępnij go Krystianowi.':r.status===415?'To nie jest zdjęcie ani film.':'Nie udało się sprawdzić pliku.'}); form.querySelector('details')?.setAttribute('open',''); msg(form,'',false); return; }
           d.link=r.url; form.elements.link.value=r.url;
         } catch(e) { msg(form,e.message,true); return; }
@@ -580,7 +638,7 @@ function openEntry(type,id) {
         if(prior?.data.media) d.media=prior.data.media;
         if(meta.upload&&d.driveLink){
           msg(form,'Sprawdzam dostęp na Dysku…');
-          const file=await gas({op:'adopt',k:meta.k,link:d.driveLink});
+          const file=await adoptOnce(d.driveLink);
           if(!file.ok){
             validate(form,{driveLink:'Sprawdź, czy to zdjęcie lub film i czy Krystian ma dostęp.'});
             msg(form,'',false); return;
@@ -590,27 +648,25 @@ function openEntry(type,id) {
         delete d.driveLink;
         if(files.length){
           msg(form,'Zapisuję kopię na Dysku Google…');
-          d.media=await uploadFile(files[0],entryDate);
+          d.media=await uploadOnce(files[0]);
         }
       }
       next.entries[id || crypto.randomUUID()]={date:entryDate,type,data:d};
       try { await save(next); dialog.close(); refreshDayEntries(); } catch(e) { msg(form,e.message,true); }
     };
     const send=form.onsubmit;
-    form.onsubmit=async ev=>{
-      ev.preventDefault();
-      if(form.dataset.sending) return;
-      form.dataset.sending='yes';
-      const buttons=dialog.querySelectorAll('button');
-      buttons.forEach(el=>el.disabled=true);
-      dialog.oncancel=e=>e.preventDefault();
-      try { await send(ev); } catch(e){ msg(form,e.message,true); }
-      finally { buttons.forEach(el=>el.disabled=false); delete form.dataset.sending; dialog.oncancel=null; }
+    form.onsubmit=ev=>{
+      ev.preventDefault();return submitDialog(form,()=>send(ev));
     };
     const remove=form.querySelector('[data-remove]');
-    if (remove) remove.onclick=async()=>{if (!confirm('Usunąć ten wpis?')) return;const next=structuredClone(state);delete next.entries[id];try{await save(next);dialog.close();refreshDayEntries();}catch(e){msg(form,e.message,true);} };
+    if(remove)remove.onclick=()=>{
+      if(!confirm('Usunąć ten wpis?'))return;
+      return submitDialog(form,async()=>{
+        const next=structuredClone(state);delete next.entries[id];await save(next);dialog.close();refreshDayEntries();
+      });
+    };
   }
-  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  if(type==='pick')dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
 }
@@ -785,7 +841,7 @@ function goalFields(key,d) {
     f('plan','Co robię, dla kogo i jaka jest nagroda?',{area:'short-text',hint:'W konkursie nagroda to zabieg lub bon, a warunek to zapis lub polecenie.'})+
     grid(f('cost','Koszt (zł)',{type:'decimal'}),f('bookings','Zapisy',{type:'count'}),f('visits','Płatne wizyty',{type:'count'}))+f('link','Link do planu lub efektu (opcjonalnie)');
   const denied=key==='ad1'?f('mode','Co się stało z budżetem?',{options:{running:'Reklama ruszyła',denied:'Budżet odrzucony, reklama gotowa w panelu'}}):'';
-  return denied+grid(f('start',key==='ad1'?'Kiedy ruszyła lub była gotowa?':'Kiedy ruszyła druga wersja?',{type:'date'}),f('end','Kiedy spisałam wyniki po 7 dniach?',{type:'date'}),f('shift','O ile dni przesunął się termin?',{type:'count',hint:'Tylko dni opóźnienia decyzji o budżecie. Puste pole = 0.'}))+
+  return '<p class="compact muted">Licz tylko wyniki tej reklamy. Wiadomość, zapis i odbyta wizyta to trzy różne rzeczy. '+(d.submitted?'':'Jeśli nie znasz wyniku, zostaw pole puste i zapisz szkic.')+'</p>'+denied+grid(f('start',key==='ad1'?'Kiedy ruszyła lub była gotowa?':'Kiedy ruszyła druga wersja?',{type:'date'}),f('end','Kiedy spisałam wyniki po 7 dniach?',{type:'date'}),f('shift','O ile dni przesunął się termin?',{type:'count',hint:'Tylko dni opóźnienia decyzji o budżecie. Puste pole = 0.'}))+
     f('service','Jaka usługa i jak się zapisać?',{area:'short-text',hint:'Wpisz usługę, okolice i czy reklama prowadzi do wiadomości lub zapisu.'})+
     (key==='ad2'?f('change','Jaką jedną rzecz zmieniłam po pierwszej wersji?'):'')+
     grid(f('spend','Wydane (zł)',{type:'decimal'}),f('messages','Wiadomości',{type:'count'}),f('bookings','Zapisy',{type:'count'}),f('visits','Wizyty',{type:'count'}))+
@@ -825,7 +881,7 @@ function openGoal(key,p) {
   const id=p.n+':'+key;
   const prior=state.goals[id]||{};
   dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+goalTitles[key]+'</h2>'+button('Zamknij','data-close aria-label="Zamknij"')+'</div><form novalidate>'+goalFields(key,prior)+
-  '<div class="actions">'+submit('Zapisz cel')+button('Zapisz szkic','data-goal-draft')+'</div>'+note()+'</form>';
+  '<div class="actions">'+submit('Zapisz cel')+(prior.submitted?'':button('Zapisz szkic','data-goal-draft'))+'</div>'+note()+'</form>';
   const form=dialog.querySelector('form');
   const mode=form.elements.mode;
   const toggle=()=>{
@@ -843,11 +899,15 @@ function openGoal(key,p) {
     if(final&&!validate(form,goalErrors(key,d,p))) {msg(form,'Uzupełnij zaznaczone pola.',true);return;}
     const next=structuredClone(state);
     next.goals[id]={...d,submitted:final?(prior.submitted||new Date().toISOString()):null};
+    if(prior.submitted){
+      if(digest(next.goals[id])===digest(prior)){dialog.close();return;}
+      if(state.review[id]&&!confirm('Po zmianie tego celu Krystian będzie musiał ponownie zatwierdzić premię. Zapisać?')) return;
+    }
     try{await save(next);dialog.close();app.querySelector('#goals').innerHTML=goalButtons(p);bindGoals(p);}catch(e){msg(form,e.message,true);}
   };
-  form.onsubmit=(e)=>{e.preventDefault();return persist(true);};
-  form.querySelector('[data-goal-draft]').onclick=()=>persist(false);
-  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  guardDialog(form);
+  form.onsubmit=(e)=>{e.preventDefault();return submitDialog(form,()=>persist(true));};
+  if(!prior.submitted)form.querySelector('[data-goal-draft]').onclick=()=>submitDialog(form,()=>persist(false));
   dialog.showModal();
 }
 function goalButtons(p) {
@@ -992,6 +1052,7 @@ function renderDay() {
   const reportOpen=today===row.end;
   const reportChip=state.weeks[row.key]?.submitted?'<span class="chip done">✓ oddany</span>':'<span class="chip '+(today>=row.end?'todo':'warn')+'">'+(today>=row.end?'do oddania':'szkic')+'</span>';
   app.innerHTML='<div class="heading"><div><h1>Mój dzień</h1><p id="day-status" aria-live="polite">'+dayStatus()+'</p></div>'+field('day','Data',day,{type:'date',min:launch,max:today})+'</div>'+
+    (day!==today?'<div class="banner warn">Wpisujesz dzień '+short(day)+button('Wróć do dziś','data-today')+'</div>':'')+
     feedbackCards(true)+'<div id="reminder"></div>'+
     '<section class="panel"><div class="heading"><h2>'+(locked?'Zapisane wpisy':'Co zrobiłam?')+'</h2>'+anchor(mediaFolder,'Dysk Google ↗')+'</div>'+
     (locked?'<p class="muted">Raport oddany. Jeśli trzeba coś poprawić, poproś Krystiana o otwarcie tygodnia.</p>':'<div class="quick">'+Object.entries(quickLabels).map(([t,l])=>button('<span class="chip t-'+t+'">+ '+l+'</span><small>'+quickHints[t]+'</small>','data-add="'+t+'"')).join('')+'</div>')+
@@ -1011,6 +1072,8 @@ function renderDay() {
   const choices=app.querySelector('#week-panel');
   let dirty = false;
   form.oninput=()=>{dirty=true;};
+  const back=app.querySelector('[data-today]');
+  if(back)back.onclick=()=>{dayInput.value=today;dayInput.onchange();};
   dayInput.onchange=()=>{
     if(!calendarDate(dayInput.value)||!between(dayInput.value,launch,today)||!discardChanges()) {dayInput.value=day;return;}
     day=dayInput.value;
@@ -1191,12 +1254,18 @@ function renderReview() {
     const description=k==='promo'?(d.plan||''):'Usługa: '+(d.service||'')+(d.change?' · Zmiana: '+d.change:'');
     const tally=k==='promo'?['cost','bookings','visits']:['spend','messages','bookings','visits'];
     const names={cost:'Koszt (zł)',spend:'Wydane (zł)',messages:'Wiadomości',bookings:'Zapisy',visits:'Wizyty'};
-    return '<div class="line"><p><strong>'+label+'</strong> '+escape(description)+'</p><p>'+tally.filter(key=>has(d[key])).map(key=>names[key]+' '+escape(d[key])).join(' · ')+'</p>'+anchor(d.link,'Otwórz dowód')+'</div>';
+    const unitCosts=k==='promo'||!d.submitted||d.mode==='denied'||!Number.isFinite(numeric(d.spend))?'':[
+      ['bookings','Koszt zapisu'],['visits','Koszt wizyty']
+    ].filter(([key])=>numeric(d[key])>0).map(([key,title])=>title+' '+suffix.format(numeric(d.spend)/numeric(d[key]))).join(' · ');
+    const status=!d.submitted?'Szkic':d.mode==='denied'?'Budżet odrzucony':'Uzupełnione';
+    const dates=[d.start,d.end].filter(calendarDate).map(short).join('–');
+    return '<div class="line"><p><strong>'+label+'</strong> · '+status+(dates?' · '+dates:'')+'</p><p>'+escape(description)+'</p><p>'+tally.filter(key=>has(d[key])).map(key=>names[key]+' '+escape(d[key])).join(' · ')+'</p>'+(unitCosts?'<p class="compact">'+unitCosts+'</p>':'')+anchor(d.link,'Otwórz dowód')+'</div>';
   }).join('');
   const rewardRow=q=>'<div class="heading line"><div><strong>'+escape(q.label)+' · '+suffix.format(q.amount)+'</strong><p class="muted">'+escape(q.approved?'✓ Zatwierdzone':q.why)+'</p></div>'+(q.eligible?check(q.key,q.approved):'')+'</div>';
   const other=rewards.filter(q=>!q.eligible);
   app.innerHTML='<div class="heading"><h1>Rozliczenie</h1>'+field('reviewPeriod','Okres',String(p.n),{options:periodOptions()})+'</div>'+
     '<div class="heading compact"><small>Zatwierdzone · '+suffix.format(approved)+'<br>Do sprawdzenia · '+suffix.format(pending)+'</small>'+button('Do wypłaty ↓','data-pay class="subtle"')+'</div>'+
+    (session&&JSON.stringify(state).length>=1015000?'<p class="banner warn">Raporty zajmują ponad 70% miejsca. Zaplanuj archiwizację rozliczonych okresów.</p>':'')+
     feedbackCards(false)+reviewChecks(p,r)+entriesText+
     '<section class="panel numbers" id="pay"><div class="heading"><h2>Wypłata za cały okres</h2><span class="tag">Do środy '+short(plus(p.to,3))+'</span></div>'+
     '<p class="compact">'+dateLabel(p.from,p.to)+' · raporty '+submittedCount+'/'+r.weekRows.length+'</p>'+
@@ -1230,7 +1299,12 @@ function renderReview() {
   const copy=app.querySelector('[data-copy]');
   if(copy) copy.onclick=async()=>{
     const input=app.querySelector('#writer-link');
-    try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+    try { await navigator.clipboard.writeText(input.value); }
+    catch {
+      input.select();
+      try{if(!document.execCommand('copy'))throw Error();}
+      catch{copy.textContent='Skopiuj zaznaczony link ręcznie';return;}
+    }
     copy.textContent='Skopiowano';
   };
   app.querySelector('[name=reviewPeriod]').onchange=e=>{if(e.target.value!==''&&discardChanges()){activePeriod=Number(e.target.value);render();}else e.target.value=String(p.n);};
@@ -1306,38 +1380,103 @@ function renderGuide() {
 }
 // Zakładka „Moje notatki”: jedno pole do swobodnych notatek (np. z filmików). Zapis sam po chwili od pisania,
 // do pliku „Notatki Weroniki.txt” na Dysku. Nie wpływa na rozliczenie.
-let notesTimer=null, notesSaved=null;
+let notesDraft=null;
+function notePending(){return !!notesDraft?.pending();}
 async function renderNotes() {
+  if(notePending()){
+    app.replaceChildren(...notesDraft.nodes);
+    return;
+  }
+  notesDraft=null;
   app.innerHTML='<div class="heading"><div><h1>Moje notatki</h1><p class="muted">Twoje miejsce na notatki, np. z filmików i szkoleń. Zapisuje się samo.</p></div></div>'+
-    '<section class="panel"><div class="actions" style="margin-top:0">'+button('+ Nowa notatka z dzisiejszą datą','data-note-date')+'<span id="notes-status" class="chip opt">Wczytuję…</span></div>'+
+    '<section class="panel"><div class="actions" style="margin-top:0">'+button('+ Nowa notatka z dzisiejszą datą','data-note-date disabled')+button('Zapisz teraz','data-note-save disabled')+'<span id="notes-status" role="status" class="chip opt">Wczytuję…</span></div>'+
+    '<div id="notes-conflict" hidden><p>Notatki zmieniły się na innym urządzeniu. Poniżej masz swoją wersję. Porównaj obie i przenieś potrzebne fragmenty przed zapisaniem.</p>'+
+    '<details><summary>Wersja z Dysku</summary><textarea readonly aria-label="Wersja z Dysku"></textarea></details><div class="actions">'+button('Wczytaj wersję z Dysku','data-note-load')+button('Zapisz moją wersję','data-note-replace')+'</div></div>'+
     '<label class="field"><textarea id="notes" aria-label="Moje notatki" maxlength="200000" disabled style="min-height:60vh" placeholder="np.\n05.12 - film o laminacji brwi\n- trzymać 8 min przy cienkich włosach\n- zdjęcie przed i po w tym samym świetle"></textarea></label>'+
     '<p class="muted compact">Krystian może przeczytać te notatki na Dysku. Nie liczą się do raportu ani godzin.</p></section>';
   const box=app.querySelector('#notes'), status=app.querySelector('#notes-status');
   const show=(text,cls)=>{status.className='chip '+cls;status.textContent=text;};
-  const store=async()=>{
-    clearTimeout(notesTimer); notesTimer=null;
-    const text=box.value;
-    if(text===notesSaved) return;
-    show('Zapisuję…','warn');
-    try{const r=await gas({op:'notes',k:meta.k,text}); if(!r.ok) throw Error(); notesSaved=text; if(box.value===text) show('✓ Zapisane','done');}
-    catch(e){show('Nie zapisano - sprawdź internet, spróbuję ponownie','todo'); notesTimer=setTimeout(store,10000);}
+  const saveButton=app.querySelector('[data-note-save]'), stamp=app.querySelector('[data-note-date]');
+  const conflict=app.querySelector('#notes-conflict'), remote=conflict.querySelector('textarea');
+  let saved, timer, writing=false, other=null, uncertain=false, unconfirmed=null;
+  const pending=()=>writing||uncertain||other!==null||box.value!==saved;
+  const update=()=>{
+    saveButton.disabled=writing||!pending()||other!==null;
+    conflict.hidden=other===null;
+    const tab=document.querySelector('[data-view=notes]');
+    tab.textContent=pending()?'Moje notatki •':'Moje notatki';
+    if(!pending()) show('✓ Zapisane','done');
+    else if(other!==null) show('Dwie wersje notatek','todo');
   };
-  try{const r=await gas({op:'notes',k:meta.k}); if(!r.ok) throw Error(); if(!app.contains(box)) return; box.value=r.text; notesSaved=r.text; box.disabled=false; show('✓ Zapisane','done');}
-  catch(e){show('Nie udało się wczytać notatek - odśwież stronę','todo'); return;}
-  box.oninput=()=>{show('Piszesz…','warn'); clearTimeout(notesTimer); notesTimer=setTimeout(store,1500);};
+  const store=async()=>{
+    clearTimeout(timer);
+    if(writing||other!==null||!pending()) return update();
+    const text=box.value;
+    let retry=true;
+    writing=true;update();show('Zapisuję…','warn');
+    try{
+      const r=await gas({op:'notes',k:meta.k,text,base:saved});
+      if(r.status===409&&typeof r.text==='string'){
+        if(r.text===unconfirmed)saved=r.text;
+        else remote.value=other=r.text;
+      }else if(!r.ok){
+        if(r.status>=500)throw Error();
+        retry=false;
+        show('Nie zapisano. Skopiuj tekst i sprawdź dostęp.','todo');
+        return;
+      }else saved=text;
+      uncertain=false;unconfirmed=null;
+    } catch {
+      uncertain=true;unconfirmed=text;
+      show('Brak potwierdzenia. Ponowię za 10 s.','todo');
+    } finally {
+      writing=false;update();
+      if(retry&&other===null&&pending())timer=setTimeout(store,uncertain?10000:0);
+    }
+  };
+  try{
+    const r=await gas({op:'notes',k:meta.k});
+    if(!r.ok||typeof r.text!=='string') throw Error();
+    if(!app.contains(box))return;
+    saved=r.text; box.value=saved;
+    box.disabled=stamp.disabled=false;
+    notesDraft={nodes:[...app.children],pending};
+    update();
+  } catch {show('Nie udało się wczytać. Otwórz ponownie „Moje notatki”.','todo');return;}
+  box.oninput=()=>{
+    clearTimeout(timer);
+    if(other===null&&!writing&&pending()){
+      show('Piszesz…','warn');timer=setTimeout(store,1500);
+    }
+    update();
+  };
   box.onblur=store;
-  app.querySelector('[data-note-date]').onclick=()=>{
+  saveButton.onclick=store;
+  conflict.querySelector('[data-note-load]').onclick=()=>{
+    if(!confirm('Porzucić swoje zmiany i wczytać wersję z Dysku?'))return;
+    box.value=saved=other;other=null;update();
+  };
+  conflict.querySelector('[data-note-replace]').onclick=()=>{
+    if(!confirm('Zastąpić wersję z Dysku tekstem z pola „Moje notatki”?'))return;
+    saved=other;other=null;store();
+  };
+  stamp.onclick=()=>{
     const head=new Date().toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw',day:'2-digit',month:'2-digit',year:'numeric'})+' - \n';
-    box.value=head+'\n'+box.value; box.focus(); box.setSelectionRange(head.length-1,head.length-1); box.oninput();
+    if(head.length+1+box.value.length>box.maxLength){show('Brak miejsca na kolejną datę.','todo');return;}
+    box.value=head+'\n'+box.value;box.focus();box.setSelectionRange(head.length-1,head.length-1);box.oninput();
   };
 }
-window.addEventListener('beforeunload',e=>{ if(view==='notes'&&notesTimer){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{
+  if(notePending()||saving||app.dataset.dirty||dialog.open&&dialog.querySelector('[data-dirty],[data-sending]')){
+    e.preventDefault();e.returnValue='';
+  }
+});
 function savedForm(form){
   delete form.dataset.dirty;
   app.dataset.dirty=app.querySelector('form[data-dirty]')?'1':'';
 }
 function discardChanges(){
-  return !app.dataset.dirty||confirm('Przejść dalej bez zapisywania zmian?');
+  return !saving&&(!app.dataset.dirty||confirm('Przejść dalej bez zapisywania zmian?'));
 }
 function render() {
   document.querySelectorAll('[data-view]').forEach(b=>{
@@ -1346,6 +1485,7 @@ function render() {
     b.onclick=()=>{if(!discardChanges())return;view=b.dataset.view;render();window.scrollTo(0,0);};
   });
   app.dataset.dirty='';
+  if(!saving&&!dialog.open)updateDate();
   if(view==='review') renderReview(); else if(view==='guide') renderGuide(); else if(view==='notes') renderNotes(); else renderDay();
 }
 // Odświeżanie w tle: co 45 s pobiera nowe wpisy, ale nie przerywa pisania ani otwartego okienka.
@@ -1353,13 +1493,29 @@ function busy() {
   const a=document.activeElement;
   return saving || dialog.open || view==='notes' || app.dataset.dirty==='1' || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id!=='writer-link');
 }
+function updateDate(){
+  const now=iso();
+  if(today===now)return;
+  if(day===today)day=now;
+  if(activeWeek===weekFor(today)){
+    activeWeek=weekFor(now);
+    activePeriod=week(activeWeek).p;
+  }
+  today=now;
+}
 function startPolling() {
-  if(!session) return;
+  function checkDate(){
+    if(!document.hidden&&today!==iso()&&!busy())render();
+  }
+  dialog.addEventListener('close',checkDate);
+  document.addEventListener('visibilitychange',checkDate);
+  window.addEventListener('pageshow',checkDate);
   setInterval(async()=>{
-    if(document.hidden||busy()) return;
+    checkDate();
+    if(!session||document.hidden||busy()) return;
     try {
       const data=await remoteGet();
-      if(data.rev===rev||busy()) return;
+      if(data.rev<=rev||busy()) return;
       rev=data.rev; state=parseState(data.data);
       const open=[...app.querySelectorAll('details[open][id]')].map(x=>x.id), y=window.scrollY;
       render();
