@@ -228,7 +228,7 @@ function checkEntry(rows,id,e){
     if(key===id)continue;
     const x=v.data;
     if(type==='time'&&v.type===type&&date===v.date){
-      total+=duration(x.minutes);
+      total+=duration(x.minutes)||0;
       if(duration(d.minutes)===duration(x.minutes)&&norm(d.result)===norm(x.result))errors.result='Ten czas i opis już są w tym dniu. Edytuj istniejący wpis.';
     }
     if(type==='post'&&v.type===type&&postId(d.link)&&postId(d.link)===postId(x.link))errors.link='Ta publikacja jest już pod datą '+short(v.date)+'.';
