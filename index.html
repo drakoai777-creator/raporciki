@@ -229,7 +229,7 @@ function checkEntry(rows,id,e){
     const x=v.data;
     if(type==='time'&&v.type===type&&date===v.date){
       total+=duration(x.minutes)||0;
-      if(duration(d.minutes)===duration(x.minutes)&&norm(d.result)===norm(x.result))errors.result='Ten czas i opis już są w tym dniu. Edytuj istniejący wpis.';
+      if(d.kind===x.kind&&duration(d.minutes)===duration(x.minutes)&&norm(d.result)===norm(x.result))errors.result='Ten czas i opis w tej samej kategorii głównej już są w tym dniu. Edytuj istniejący wpis.';
     }
     if(type==='post'&&v.type===type&&postId(d.link)&&postId(d.link)===postId(x.link))errors.link='Ta publikacja jest już pod datą '+short(v.date)+'.';
     if(['story','photo'].includes(type)&&['story','photo'].includes(v.type)&&driveId(d.link)&&driveId(d.link)===driveId(x.link))errors.link='Ten plik jest już pod datą '+short(v.date)+'.';
@@ -316,7 +316,14 @@ async function persist(next) {
     if (r.status === 409) {
       const fresh = await remoteGet();
       const f = parseState(fresh.data);
-      attempt = merge(base,attempt,f); base = f; revision = fresh.rev;
+      attempt = merge(base,attempt,f);
+      if(role==='writer'&&digest(f.review)!==digest(base.review)){
+        const after=approvalsIn(attempt).ok;
+        const lost=[...approvalsIn(f).ok].filter(([key])=>!after.has(key)&&digest(f.review[key])!==digest(base.review[key]));
+        if(lost.length&&!confirm('Krystian w międzyczasie zatwierdził te pozycje. Zapis cofnie zatwierdzenie.\n'+lost.map(([,label])=>'• '+label).join('\n')+'\nZapisać mimo to?'))
+          throw Error('Anulowano zapis. Zatwierdzenie Krystiana pozostało bez zmian.');
+      }
+      base = f; revision = fresh.rev;
       continue;
     }
     if (r.status===413) throw Error('Raporty osiągnęły limit rozmiaru. Skopiuj wpis i zgłoś to Krystianowi.');
@@ -550,6 +557,7 @@ async function saveWork(form,date,id){
     next.entries[id||crypto.randomUUID()]=entry;
     for(const contact of contacts)next.entries[crypto.randomUUID()]={date,type:'action',data:contact};
   }
+  if(!confirmApprovals(next,form))return;
   await save(next);
   dialog.close();refreshDayEntries();
 }
@@ -672,6 +680,12 @@ function openEntry(type,id) {
       if (errors.link && type!=='post' && form.elements.files) form.querySelector('details')?.setAttribute('open','');
 
       if (!validate(form,errors)) return;
+      {
+        const preview=structuredClone(state), pd={...d};
+        if(type==='post'){delete pd.driveLink;if(prior?.data.media)pd.media=prior.data.media;if(d.driveLink||files.length)pd.media='(nowy plik)';}
+        preview.entries[id||'(nowy)']={date:entryDate,type,data:pd};
+        if(!confirmApprovals(preview,form))return;
+      }
       const next=structuredClone(state);
       if(type==='post') {
         if(prior?.data.media) d.media=prior.data.media;
@@ -699,7 +713,8 @@ function openEntry(type,id) {
     };
     const remove=form.querySelector('[data-remove]');
     if(remove)remove.onclick=()=>{
-      if(!confirm('Usunąć ten wpis?'))return;
+      const without=structuredClone(state);delete without.entries[id];
+      if(!confirmApprovals(without,form,true))return;
       return submitDialog(form,async()=>{
         const next=structuredClone(state);delete next.entries[id];await save(next);dialog.close();refreshDayEntries();
       });
@@ -1199,17 +1214,70 @@ function payout(p) {
     flag(p.n+':'+key,name,key==='promo'?300:200,submitted&&timely,!submitted?'Brakuje kompletnego celu':!timely?'Brak raportu tygodnia oddanego w terminie +48 h':'Dowody do sprawdzenia',digest([g,goalReport]));
   }
   const seen=new Set(), all=Object.entries(state.entries).sort(([a,x],[b,y])=>x.date.localeCompare(y.date)||a.localeCompare(b));
-  for(const [id,e] of all) {
+  const legacy=all.filter(([,v])=>v.type==='client'&&v.data.eligible==='yes'&&v.data.code&&!v.data.fullName&&!Object.keys(entryErrors('client',v.data)).length);
+    for(const [id,e] of all) {
     if(e.type!=='client'||e.data.eligible!=='yes'||Object.keys(entryErrors('client',e.data)).length) continue;
     const code=clientKey(e.data), first=!seen.has(code);
     seen.add(code);
     if(!between(e.date,p.from,p.to)) continue;
-    flag('client:'+id,'Nowa klientka · '+clientLabel(e.data),100,first,first?short(e.date)+' · '+e.data.service+' · '+e.data.source:'Pierwsza płatna wizyta tej klientki jest już wpisana',digest(e));
+    const key='client:'+id, identityKey='identity:'+id;
+      const decision=state.review[identityKey];
+      const checkProof=digest(clientKey(e.data));
+      const choice=decision?.proof===checkProof?decision.choice:'';
+      const compare=first&&e.data.fullName&&(legacy.length||decision);
+      const held=compare&&choice!=='different';
+      const details=short(e.date)+' · '+e.data.service+' · '+e.data.source;
+      const reason=choice==='same'?'Wpisana wcześniej pod kodem. Bez drugiej premii.':'Porównaj z wizytami bez nazwisk. Do decyzji premia poza sumą.';
+      flag(key,'Nowa klientka · '+clientLabel(e.data),100,first&&!held,
+        !first?'Pierwsza płatna wizyta tej klientki jest już wpisana':held?details+' · '+reason:details,digest(e));
+      if(compare) rewards[rewards.length-1].identity={identityKey,checkProof,choice,legacy};
   }
   const weekRows=(p.n===0?[-1,0,1,2,3]:[0,1,2,3]).map(i=>week(p.n+':'+i));
   const stats=Object.fromEntries(Object.keys(counts).map(k=>[k,weekRows.reduce((acc,w)=>{const d=state.weeks[w.key];return acc+(d?.submitted?(numeric(d[k])||0):0);},0)]));
   const submittedCount=weekRows.filter(w=>state.weeks[w.key]?.submitted).length;
   return {rows,cap,minutes,amount,rewards,weekRows,stats,submittedCount,hoursApproved:state.review[p.n+':hours']?.confirmed===true&&state.review[p.n+':hours']?.proof===digest(rows.filter(([,e])=>e.type==='time'))};
+}
+// Zatwierdzenie wiąże się z odciskiem danych (proof). Zmiana danych nie przenosi go na nową wersję.
+// Liczymy, które zatwierdzenia Krystiana przestałyby obowiązywać po zapisie.
+function approvalsIn(s){
+  const keep=state, ok=new Map(), stale=[];
+  state=s;
+  try{
+    const last=Math.max(0,Number(weekFor(today).split(':')[0]));
+    const listed=new Set();
+    for(let n=0;n<=last;n++){
+      const p=period(n), r=payout(p), hk=n+':hours', hr=state.review[hk];
+      const hoursLabel='Godziny · '+dateLabel(p.from,p.to);
+      if(r.hoursApproved)ok.set(hk,hoursLabel);
+      else if(hr?.confirmed)stale.push({key:hk,label:hoursLabel,n});
+      for(const q of r.rewards){
+        listed.add(q.key);
+        const label=q.label+' · '+suffix.format(q.amount);
+        if(q.approved)ok.set(q.key,label);
+        else if(state.review[q.key]?.confirmed)stale.push({key:q.key,label,n,eligible:q.eligible,verify:q.identity&&!q.identity.choice});
+      }
+    }
+    // Wizyta usunięta albo bez prawa do premii nie ma już pozycji w rozliczeniu.
+    for(const k of Object.keys(state.review)){
+      if(!k.startsWith('client:')||listed.has(k))continue;
+      const e=state.entries[k.slice(7)];
+      stale.push({key:k,label:e?.type==='client'?'Nowa klientka · '+clientLabel(e.data)+' · '+short(e.date)+' · po zmianie bez premii':'Wizyta usunięta po zatwierdzeniu premii',orphan:true});
+    }
+  }finally{state=keep;}
+  return {ok,stale};
+}
+function lostApprovals(next){
+  const after=approvalsIn(next).ok;
+  return [...approvalsIn(state).ok].filter(([k])=>!after.has(k)).map(([,label])=>label);
+}
+// Ostrzeżenie dla Weroniki przed zapisem, który cofnie zatwierdzenie. false = anulowano.
+function confirmApprovals(next,form,removing){
+  if(role==='reviewer')return true;
+  const lost=lostApprovals(next);
+  if(!lost.length)return removing?confirm('Usunąć ten wpis?'):true;
+  const ok=confirm((removing?'Usunięcie tego wpisu':'Ta zmiana')+' cofnie zatwierdzenie Krystiana:\n'+lost.map(x=>'• '+x).join('\n')+'\n\nKrystian będzie musiał zatwierdzić ponownie. '+(removing?'Usunąć?':'Zapisać zmianę?'));
+  if(!ok&&form)msg(form,'Anulowano. Zatwierdzenie Krystiana zostaje bez zmian.');
+  return ok;
 }
 function evidence(row) {
   return row.length?row.map(([,e])=>'<div class="line"><p>'+short(e.date)+' · <strong>'+escape(entryLabel(e))+'</strong></p><p>'+escape(e.data.result||e.data.source||e.data.cta||'')+'</p>'+
@@ -1300,19 +1368,33 @@ function renderReview() {
     const dates=[d.start,d.end].filter(calendarDate).map(short).join('–');
     return '<div class="line"><p><strong>'+label+'</strong> · '+status+(dates?' · '+dates:'')+'</p><p>'+escape(description)+'</p><p>'+tally.filter(key=>has(d[key])).map(key=>names[key]+' '+escape(d[key])).join(' · ')+'</p>'+(unitCosts?'<p class="compact">'+unitCosts+'</p>':'')+anchor(d.link,'Otwórz dowód')+'</div>';
   }).join('');
-  const rewardRow=q=>'<div class="heading line"><div><strong>'+escape(q.label)+' · '+suffix.format(q.amount)+'</strong><p class="muted">'+escape(q.approved?'✓ Zatwierdzone':q.why)+'</p></div>'+(q.eligible?check(q.key,q.approved):'')+'</div>';
-  const other=rewards.filter(q=>!q.eligible);
+  const changed=k=>!!state.review[k]?.confirmed;
+  const staleNote=(k,approved,eligible)=>!approved&&changed(k)?'<p class="missing" data-stale="'+escape(k)+'">⚠ Zmienione po Twoim zatwierdzeniu. '+(eligible?'Sprawdź i zatwierdź ponownie.':'Pozycja nie wchodzi do wypłaty.')+'</p>':'';
+  const rewardRow=q=>'<div class="heading line"><div><strong>'+escape(q.label)+' · '+suffix.format(q.amount)+'</strong><p class="muted">'+escape(q.approved?'✓ Zatwierdzone':q.why)+'</p>'+staleNote(q.key,q.approved,q.eligible)+'</div>'+(q.eligible?check(q.key,q.approved):'')+'</div>';
+  const stale=approvalsIn(state).stale;
+  const staleBanner=stale.length?'<div class="banner warn" id="stale-approvals"><span>Dane zmieniły się po zatwierdzeniu. Sprawdź te pozycje.<br>'+
+    stale.map(x=>'• '+escape(x.label)+(x.orphan?'':' · okres '+(x.n+1)+(x.verify?' · porównaj wizyty':x.eligible===false?' · bez premii':''))+(x.orphan||(!x.verify&&x.eligible===false)?' '+button('Przyjmuję','data-dismiss="'+escape(x.key)+'" class="subtle"'):'')).join('<br>')+'</span></div>':'';
+  const verifyRow=q=>{
+    const {choice,legacy}=q.identity;
+    const action=(text,value)=>button(text,'data-identity="'+escape(q.key)+'" data-choice="'+value+'"');
+    const visits=legacy.map(([,v])=>'<li>'+escape(short(v.date)+' · '+clientLabel(v.data)+' · '+v.data.service+' · '+v.data.source)+'</li>').join('');
+    return rewardRow(q)+(q.approved?'':choice?
+      '<div class="actions">'+(choice==='same'?'':'Inna klientka. ')+action('Zmień decyzję','reset')+'</div>':
+      '<div class="compact">'+(visits?'<details><summary>Wizyty bez nazwisk ('+legacy.length+')</summary><ul>'+visits+'</ul></details>':'Poprzednie wpisy zmieniły się. Sprawdź ponownie.')+
+      '<div class="actions">'+action('To inna klientka','different')+action('Już była pod kodem','same')+'</div></div>');
+  };
+  const other=rewards.filter(q=>!q.eligible&&!q.identity);
   app.innerHTML='<div class="heading"><h1>Rozliczenie</h1>'+field('reviewPeriod','Okres',String(p.n),{options:periodOptions()})+'</div>'+
     '<div class="heading compact"><small>Zatwierdzone · '+suffix.format(approved)+'<br>Do sprawdzenia · '+suffix.format(pending)+'</small>'+button('Do wypłaty ↓','data-pay class="subtle"')+'</div>'+
     (session&&JSON.stringify(state).length>=1015000?'<p class="banner warn">Raporty zajmują ponad 70% miejsca. Zaplanuj archiwizację rozliczonych okresów.</p>':'')+
-    feedbackCards(false)+reviewChecks(p,r)+entriesText+
+    staleBanner+feedbackCards(false)+reviewChecks(p,r)+entriesText+
     '<section class="panel numbers" id="pay"><div class="heading"><h2>Wypłata za cały okres</h2><span class="tag">Do środy '+short(plus(p.to,3))+'</span></div>'+
     '<p class="compact">'+dateLabel(p.from,p.to)+' · raporty '+submittedCount+'/'+r.weekRows.length+'</p>'+
     '<div class="summary-box"><div><small>Zatwierdzone</small><strong>'+suffix.format(approved)+'</strong></div><div><small>Do sprawdzenia</small><strong>'+suffix.format(pending)+'</strong></div></div>'+note()+
     '<div class="heading line"><div><strong>Godziny · '+suffix.format(amount)+'</strong><p>'+timeText(worked(rows))+' wpisano · '+timeText(r.minutes)+' po limitach czasu</p>'+
-    '<small>Pozyskiwanie '+timeText(r.cap.acquisition)+' · treści '+timeText(r.cap.content)+' · zastosowana nauka '+timeText(r.cap.learning)+' · inne '+timeText(r.cap.other)+' · trzy ostatnie razem do wysokości pozyskiwania · maks. 2 000 zł</small></div>'+(amount?check(p.n+':hours',hoursApproved):'')+'</div>'+
+    '<small>Pozyskiwanie '+timeText(r.cap.acquisition)+' · treści '+timeText(r.cap.content)+' · zastosowana nauka '+timeText(r.cap.learning)+' · inne '+timeText(r.cap.other)+' · trzy ostatnie razem do wysokości pozyskiwania · maks. 2 000 zł</small>'+staleNote(p.n+':hours',hoursApproved,amount>0)+'</div>'+(amount?check(p.n+':hours',hoursApproved):'')+'</div>'+
     '<details class="line" id="all-time"><summary>Sprawdź godziny z całego okresu</summary>'+evidence(rows.filter(([,e])=>e.type==='time'))+'</details>'+
-    rewards.filter(q=>q.eligible).map(rewardRow).join('')+
+    rewards.filter(q=>q.eligible||q.identity).map(q=>q.identity?verifyRow(q):rewardRow(q)).join('')+
     (other.length?'<details class="line" id="other"><summary>Pozostałe premie i braki ('+other.length+')</summary>'+other.map(rewardRow).join('')+'</details>':'')+
     '</section><details class="panel" id="totals"><summary>Wyniki salonu · cały okres</summary><p class="muted">Tylko oddane raporty. Jeśli brakuje kwoty, suma pozostaje pusta.</p><table aria-label="Wynik okresu"><tbody>'+
     Object.entries(counts).map(([k,label])=>'<tr><th scope="row">'+label+'</th><td>'+(!complete(k)?'Brak danych':['adSpend','revenue','materials'].includes(k)?suffix.format(stats[k]):stats[k])+'</td></tr>').join('')+
@@ -1363,6 +1445,28 @@ function renderReview() {
     delete next.review[key+':instagram'];
     b.disabled=true;
     try{await save(next);render();}catch(e){msg(app.querySelector('.comment-form'),e.message,true);b.disabled=false;}
+  });
+  app.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=async()=>{
+    if(!discardChanges()) return;
+    const next=structuredClone(state); delete next.review[b.dataset.dismiss];
+    b.disabled=true;
+    try{await save(next);render();}catch(e){msg(app.querySelector('#pay'),e.message,true);b.disabled=false;}
+  });
+  app.querySelectorAll('[data-identity]').forEach(b=>b.onclick=async()=>{
+    if(!discardChanges())return;
+    const q=rewards.find(x=>x.key===b.dataset.identity);
+    if(!q?.identity||q.approved)return;
+    const {identityKey,checkProof}=q.identity, choice=b.dataset.choice;
+    const next=structuredClone(state);
+    if(choice==='reset')delete next.review[identityKey];
+    else next.review[identityKey]={confirmed:true,proof:checkProof,choice};
+    b.disabled=true;
+    try{
+      await save(next);render();
+      const pay=app.querySelector('#pay');
+      msg(pay,choice==='different'?'Osobna klientka. Możesz zatwierdzić premię.':choice==='same'?'Bez drugiej premii.':'Sprawdź klientkę ponownie.');
+      pay.scrollIntoView();
+    }catch(e){msg(app.querySelector('#pay'),e.message,true);b.disabled=false;}
   });
   app.querySelectorAll('[data-approval]').forEach(b=>b.onclick=async()=>{
     if(!discardChanges()) return;
